@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ import com.example.R
 import com.example.data.model.AvatarGender
 import com.example.ui.screens.AssistantScreen
 import com.example.ui.screens.ChatScreen
+import com.example.ui.screens.ClassroomScreen
 import com.example.ui.screens.ImageGeneratorScreen
 import com.example.ui.screens.PhoneControlScreen
 import com.example.ui.screens.ProfileScreen
@@ -82,6 +84,7 @@ fun MainScreen(viewModel: TaraViewModel) {
     val navItems = listOf(
         NavSectionItem(TaraSection.ASSISTANT, Icons.Default.Face, "TARA"),
         NavSectionItem(TaraSection.CHAT, Icons.Default.Chat, "Chat"),
+        NavSectionItem(TaraSection.CLASSROOM, Icons.Default.School, "Class"),
         NavSectionItem(TaraSection.PHONE_CONTROL, Icons.Default.PhoneAndroid, "Phone"),
         NavSectionItem(TaraSection.IMAGE_GEN, Icons.Default.AutoAwesome, "Photo"),
         NavSectionItem(TaraSection.VIDEO_GEN, Icons.Default.Movie, "Video"),
@@ -140,6 +143,7 @@ fun MainScreen(viewModel: TaraViewModel) {
                     onNavigateSection = { viewModel.selectSection(it) }
                 )
                 TaraSection.CHAT -> ChatScreen(viewModel = viewModel)
+                TaraSection.CLASSROOM -> ClassroomScreen(viewModel = viewModel)
                 TaraSection.PHONE_CONTROL -> PhoneControlScreen(viewModel = viewModel)
                 TaraSection.IMAGE_GEN -> ImageGeneratorScreen(viewModel = viewModel)
                 TaraSection.VIDEO_GEN -> VideoGeneratorScreen(viewModel = viewModel)

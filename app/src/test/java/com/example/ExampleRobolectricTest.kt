@@ -260,7 +260,7 @@ class ExampleRobolectricTest {
             TaraTtsPromptBuilder.classifyVoiceEmotion("Udaas mat ho jaan, main hoon na aapke saath", "empathetic", "gentle")
         )
         assertEquals(
-            TaraVoiceEmotion.EXCITED,
+            TaraVoiceEmotion.HAPPY,
             TaraVoiceEmotion.valueOf(
                 TaraTtsPromptBuilder.classifyVoiceEmotion("Wah, kamaal kar diya aapne!", "happy", "enthusiastic").name
             )
@@ -271,7 +271,7 @@ class ExampleRobolectricTest {
         )
         assertEquals(
             TaraVoiceEmotion.PLAYFUL,
-            TaraTtsPromptBuilder.classifyVoiceEmotion("Hehe, aap bhi na bahut cute ho", "happy", "playful")
+            TaraTtsPromptBuilder.classifyVoiceEmotion("Hehe, aap bhi na bahut cute ho", "playful", "playful")
         )
     }
 

@@ -1,5 +1,17 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,6 +81,28 @@ fun ChatScreen(
     val isListening by viewModel.speechRecognizer.isListening.collectAsState()
     val isAlwaysOnActive by viewModel.speechRecognizer.isAlwaysOnActive.collectAsState()
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }.orEmpty() }
+                .onSuccess { content ->
+                    if (content.isNotBlank()) {
+                        viewModel.setInputText("Is file ka data analyse karo. Summary, important points, totals/trends aur errors batao:\n$content")
+                        Toast.makeText(context, "File analysis ke liye taiyaar hai", Toast.LENGTH_SHORT).show()
+                    } else Toast.makeText(context, "File khaali hai ya read nahi ho paayi", Toast.LENGTH_SHORT).show()
+                }.onFailure { Toast.makeText(context, "File read nahi ho paayi", Toast.LENGTH_SHORT).show() }
+        }
+    }
+    val shareAll = {
+        val transcript = messages.joinToString("\n\n") { message ->
+            val who = if (message.sender == MessageSender.USER) "You" else "TARA"
+            "${who}: ${message.text}"
+        }
+        if (transcript.isNotBlank()) {
+            val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, transcript) }
+            context.startActivity(Intent.createChooser(intent, "Share TARA chat"))
+        }
+    }
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) {
@@ -122,6 +156,10 @@ fun ChatScreen(
                 }
             }
 
+            Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = shareAll, modifier = Modifier.testTag("share_chat_button")) {
+                Icon(imageVector = Icons.Default.Share, contentDescription = "Share chat", tint = CyberCyan)
+            }
             IconButton(
                 onClick = { viewModel.clearHistory() },
                 modifier = Modifier.testTag("clear_chat_button")
@@ -131,6 +169,7 @@ fun ChatScreen(
                     contentDescription = "Clear History",
                     tint = Color(0xFF64748B)
                 )
+            }
             }
         }
 
@@ -147,7 +186,16 @@ fun ChatScreen(
                 MessageBubble(
                     message = msg,
                     avatarDrawable = avatarDrawable,
-                    onSpeak = { viewModel.speakText(msg.text) }
+                    onSpeak = { viewModel.speakText(msg.text) },
+                    onCopy = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("TARA message", msg.text))
+                        Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+                    },
+                    onShare = {
+                        val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, msg.text) }
+                        context.startActivity(Intent.createChooser(intent, "Share message"))
+                    }
                 )
             }
         }
@@ -163,6 +211,9 @@ fun ChatScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                IconButton(onClick = { filePicker.launch(arrayOf("text/plain", "text/csv", "text/comma-separated-values", "application/vnd.ms-excel")) }) {
+                    Icon(Icons.Default.AttachFile, contentDescription = "Attach TXT or CSV", tint = CyberCyan)
+                }
                 OutlinedTextField(
                     value = inputText,
                     onValueChange = { viewModel.setInputText(it) },
@@ -214,7 +265,9 @@ fun ChatScreen(
 fun MessageBubble(
     message: ChatMessage,
     avatarDrawable: Int,
-    onSpeak: () -> Unit
+    onSpeak: () -> Unit,
+    onCopy: () -> Unit = {},
+    onShare: () -> Unit = {}
 ) {
     val isUser = message.sender == MessageSender.USER
     val isSystem = message.sender == MessageSender.SYSTEM
@@ -278,6 +331,12 @@ fun MessageBubble(
                             .padding(top = 4.dp),
                         horizontalArrangement = Arrangement.End
                     ) {
+                        IconButton(onClick = onCopy) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = Color(0xFF94A3B8))
+                        }
+                        IconButton(onClick = onShare) {
+                            Icon(Icons.Default.Share, contentDescription = "Share", tint = Color(0xFF94A3B8))
+                        }
                         Icon(
                             imageVector = Icons.Default.VolumeUp,
                             contentDescription = "Replay Speech",

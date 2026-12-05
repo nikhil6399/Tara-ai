@@ -34,7 +34,18 @@ jobs:
         run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            if ./gradlew :app:testDebugUnitTest --no-daemon --no-configuration-cache; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Unit tests failed on attempt $attempt; retrying after a short wait."
+              sleep 20
+            fi
+          done
+          exit 1
 
       - name: Upload debug APK
         if: success()

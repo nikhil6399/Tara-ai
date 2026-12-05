@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 enum class TaraSection(val title: String) {
     ASSISTANT("TARA AI"),
     CHAT("AI Chat"),
+    CLASSROOM("AI Live Classroom"),
     PHONE_CONTROL("Phone Control"),
     IMAGE_GEN("AI Photo"),
     VIDEO_GEN("AI Video"),

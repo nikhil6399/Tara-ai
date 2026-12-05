@@ -44,33 +44,32 @@ object TaraTtsPromptBuilder {
         val emo = directiveEmotion.trim().lowercase()
         val style = speechStyle.trim().lowercase()
 
+        // The Gemini emotion directive is authoritative: do not let reply wording or
+        // a generic style cue silently change the voice to a different emotion.
+        when (emo) {
+            "happy", "gentle_smile" -> return TaraVoiceEmotion.HAPPY
+            "excited" -> return TaraVoiceEmotion.EXCITED
+            "laughing" -> return TaraVoiceEmotion.PLAYFUL
+            "playful" -> return TaraVoiceEmotion.PLAYFUL
+            "sad" -> return TaraVoiceEmotion.SAD
+            "surprised" -> return TaraVoiceEmotion.SURPRISED
+            "curious" -> return TaraVoiceEmotion.CURIOUS
+            "thinking", "confused" -> return TaraVoiceEmotion.THINKING
+            "explaining", "serious", "confident" -> return TaraVoiceEmotion.EXPLAINING
+            "empathetic", "warm_affection", "worried", "shy", "grateful" -> return TaraVoiceEmotion.CARING
+            "angry", "annoyed", "frustrated" -> return TaraVoiceEmotion.CALM
+            "neutral", "calm", "sleepy" -> return TaraVoiceEmotion.CALM
+        }
+
         return when {
             style.contains("playful") || text.contains("hehe") || text.contains("haha") ||
-                text.contains("pyaar") || text.contains("cute") || text.contains("aww") ->
-                TaraVoiceEmotion.PLAYFUL
-
-            style.contains("excited") || style.contains("enthusiastic") ||
-                (emo == "happy" && text.contains("!")) ->
-                TaraVoiceEmotion.EXCITED
-
-            emo == "happy" -> TaraVoiceEmotion.HAPPY
-            emo == "empathetic" || style.contains("gentle") ||
-                text.contains("udaas mat") || text.contains("main hoon na") ||
-                text.contains("dil ki") || text.contains("parwah") ->
-                TaraVoiceEmotion.CARING
-
-            emo == "sad" -> TaraVoiceEmotion.SAD
-            emo == "surprised" -> TaraVoiceEmotion.SURPRISED
-            emo == "curious" || (text.endsWith("?") && (text.contains("batao") || text.contains("kya") || text.contains("kaise") || text.contains("how"))) ->
-                TaraVoiceEmotion.CURIOUS
-
-            emo == "thinking" || text.contains("soch") || text.contains("hmm") || text.contains("...") ->
-                TaraVoiceEmotion.THINKING
-
-            emo == "explaining" || style.contains("clear") ->
-                TaraVoiceEmotion.EXPLAINING
-
-            emo == "angry" -> TaraVoiceEmotion.CALM // Keep TARA warm, gentle & soothing even when de-escalating
+                text.contains("cute") || text.contains("aww") -> TaraVoiceEmotion.PLAYFUL
+            style.contains("excited") || style.contains("enthusiastic") -> TaraVoiceEmotion.EXCITED
+            style.contains("gentle") || text.contains("udaas mat") || text.contains("main hoon na") ||
+                text.contains("dil ki") || text.contains("parwah") -> TaraVoiceEmotion.CARING
+            text.contains("soch") || text.contains("hmm") || text.contains("...") -> TaraVoiceEmotion.THINKING
+            text.endsWith("?") && (text.contains("batao") || text.contains("kya") || text.contains("kaise") || text.contains("how")) -> TaraVoiceEmotion.CURIOUS
+            style.contains("clear") -> TaraVoiceEmotion.EXPLAINING
             else -> TaraVoiceEmotion.CALM
         }
     }
