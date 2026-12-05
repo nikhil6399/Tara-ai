@@ -59,7 +59,7 @@ import com.example.data.model.MessageSender
 import com.example.ui.ProfileTab
 import com.example.ui.TaraSection
 import com.example.ui.TaraViewModel
-import com.example.ui.components.TaraFullScreenAvatar
+import com.example.ui.components.TaraPhotoAvatar
 import com.example.ui.components.VoiceWaveform
 import com.example.ui.components.avatarStateAccentColor
 import com.example.ui.theme.CyberCyan
@@ -73,6 +73,7 @@ fun AssistantScreen(
     modifier: Modifier = Modifier
 ) {
     val avatarState by viewModel.avatarState.collectAsState()
+    val emotionDirective by viewModel.emotionDirective.collectAsState()
     val voiceSettings by viewModel.voiceSettings.collectAsState()
     val isSpeaking by viewModel.voiceEngine.isSpeaking.collectAsState()
     val mouthOpenness by viewModel.voiceEngine.mouthOpenness.collectAsState()
@@ -120,15 +121,10 @@ fun AssistantScreen(
             .imePadding()
             .testTag("assistant_fullscreen_root")
     ) {
-        // 1. Full-Screen, Head-to-Feet Interactive 3D Character (unclipped, borderless)
-        TaraFullScreenAvatar(
-            renderMode = voiceSettings.renderMode,
-            stateMachine = viewModel.animationStateMachine,
-            expressiveEnabled = voiceSettings.expressiveAnimationsEnabled,
-            avatarGender = voiceSettings.avatarGender,
+        // 1. Single consistent TARA portrait; expression changes with conversation emotion.
+        TaraPhotoAvatar(
+            emotion = emotionDirective.emotion,
             avatarState = avatarState,
-            mouthOpenness = mouthOpenness,
-            micRmsAmplitude = micRms,
             modifier = Modifier.fillMaxSize()
         )
 
