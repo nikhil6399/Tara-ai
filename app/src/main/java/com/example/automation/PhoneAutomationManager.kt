@@ -93,6 +93,25 @@ class PhoneAutomationManager(private val context: Context) {
                 val success = openSettings()
                 Pair(success, "Device Settings khol rahi hoon")
             }
+            PhoneActionType.OPEN_DIALER -> {
+                val number = argument?.filter { it.isDigit() || it == '+' }.orEmpty()
+                val intent = Intent(Intent.ACTION_DIAL).apply {
+                    if (number.isNotBlank()) data = Uri.parse("tel:${Uri.encode(number)}")
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                val success = try {
+                    context.startActivity(intent)
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+                Pair(
+                    success,
+                    if (success && number.isNotBlank()) "Dialer mein number khol diya hai. Call karne se pehle number check kar lein."
+                    else if (success) "Phone dialer khol diya hai. Contact chuniye aur call button aap khud dabaiye."
+                    else "Phone dialer nahi khul paaya."
+                )
+            }
             PhoneActionType.MEDIA_PLAY_PAUSE -> {
                 sendMediaKeyEvent(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
                 Pair(true, "Media play/pause kar diya")

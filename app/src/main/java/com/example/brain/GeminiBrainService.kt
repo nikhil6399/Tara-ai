@@ -233,6 +233,40 @@ class GeminiBrainService(
     fun parseLocalIntent(userInput: String): PhoneCommand? {
         val normalized = normalizeForIntent(userInput)
 
+        // Calls always open the Android dialer; the user reviews and confirms the call there.
+        val asksToCall = normalized.startsWith("call ") ||
+            normalized.startsWith("phone karo ") ||
+            normalized.startsWith("number milao ") ||
+            normalized.startsWith("call lagao ")
+        if (asksToCall || normalized == "open dialer" || normalized == "dialer kholo" || normalized == "phone kholo") {
+            val number = Regex("(?:call|phone karo|number milao|call lagao)\\s+([+0-9][+0-9() .-]{5,})", RegexOption.IGNORE_CASE)
+                .find(userInput)?.groupValues?.getOrNull(1)?.trim()
+            return PhoneCommand(
+                type = PhoneActionType.OPEN_DIALER,
+                title = "Open Phone",
+                description = if (number.isNullOrBlank()) "Phone dialer khol rahi hoon. Contact aap chuniye aur call khud confirm karein" else "Phone dialer mein number khol rahi hoon. Call aap confirm karein",
+                argument = number
+            )
+        }
+
+        // Use Accessibility to press the visible Share control; Android's chooser stays user-controlled.
+        if (
+            normalized.contains("share button") ||
+            normalized.contains("share this video") ||
+            normalized.contains("video share") ||
+            normalized == "share" ||
+            normalized == "share karo" ||
+            normalized == "share dabao" ||
+            normalized == "share par click karo"
+        ) {
+            return PhoneCommand(
+                PhoneActionType.CLICK_ON_SCREEN,
+                "Press Share",
+                "Screen par Share button dhoondh rahi hoon. Share menu mein aap app aur recipient khud chunenge",
+                argument = "share"
+            )
+        }
+
         if (normalized.contains("screen par kya") || normalized.contains("read screen") || normalized.contains("what is on screen")) {
             return PhoneCommand(PhoneActionType.READ_SCREEN, "Read Screen", "Screen dekh kar bata rahi hoon")
         }
@@ -269,11 +303,11 @@ class GeminiBrainService(
                 )
             }
         }
-        val hindiSearchSuffix = Regex("(.+?)\\s+(?:search karo|search karke play karo|play karo|bajao|chalao)", RegexOption.IGNORE_CASE).find(normalized)
+        val hindiSearchSuffix = Regex("(.+?)\\s+(?:search karo|search karke play karo|play karo|bajao|chalao|video khojo|video dhundo|khojo|dhundo)", RegexOption.IGNORE_CASE).find(normalized)
         if (hindiSearchSuffix != null) {
             val detectedTargetApp = KNOWN_APPS.firstOrNull { normalized.contains(it) }
             val rawQuery = hindiSearchSuffix.groupValues[1]
-                .replace(Regex("(youtube par|youtube me|spotify par|chrome me|ismein|gaana|video|aur|kholo|open)", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("(youtube par|youtube pe|youtube me|spotify par|spotify pe|chrome me|ismein|gaana|video|aur|kholo|open)", RegexOption.IGNORE_CASE), "")
                 .trim()
             if (rawQuery.isNotBlank() && !rawQuery.contains("app") && !rawQuery.contains("flashlight")) {
                 return PhoneCommand(
