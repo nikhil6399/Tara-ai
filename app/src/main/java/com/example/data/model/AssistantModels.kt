@@ -260,6 +260,7 @@ enum class PhoneActionType {
     OPEN_CAMERA,
     OPEN_GALLERY,
     OPEN_SETTINGS,
+    OPEN_DIALER,
     MEDIA_PLAY_PAUSE,
     MEDIA_PLAY,
     MEDIA_PAUSE,
