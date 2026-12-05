@@ -96,7 +96,7 @@ fun ChatScreen(
     val shareAll = {
         val transcript = messages.joinToString("\n\n") { message ->
             val who = if (message.sender == MessageSender.USER) "You" else "TARA"
-            "$"+"who: $"+"{message.text}"
+            "${who}: ${message.text}"
         }
         if (transcript.isNotBlank()) {
             val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, transcript) }
