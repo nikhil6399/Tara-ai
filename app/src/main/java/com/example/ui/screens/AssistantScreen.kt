@@ -59,7 +59,8 @@ import com.example.data.model.MessageSender
 import com.example.ui.ProfileTab
 import com.example.ui.TaraSection
 import com.example.ui.TaraViewModel
-import com.example.ui.components.TaraFullScreenAvatar
+import coil.compose.AsyncImage
+import com.example.ui.components.TaraPhotoEmotion
 import com.example.ui.components.VoiceWaveform
 import com.example.ui.components.avatarStateAccentColor
 import com.example.ui.theme.CyberCyan
@@ -83,7 +84,7 @@ fun AssistantScreen(
     val chatMessages by viewModel.chatMessages.collectAsState()
     val lastActionStatus by viewModel.lastActionStatus.collectAsState()
     val inputText by viewModel.inputText.collectAsState()
-    val isWalking by viewModel.isWalking.collectAsState()
+    val emotionDirective by viewModel.emotionDirective.collectAsState()
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -103,7 +104,7 @@ fun AssistantScreen(
         R.drawable.img_tara_male
     }
 
-    // Full-screen, edge-to-edge 3D character canvas with zero permanent borders around TARA
+    // Full-screen photo avatar. Emotion images are bundled in app/src/main/assets/emotions/.
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -120,16 +121,14 @@ fun AssistantScreen(
             .imePadding()
             .testTag("assistant_fullscreen_root")
     ) {
-        // 1. Full-Screen, Head-to-Feet Interactive 3D Character (unclipped, borderless)
-        TaraFullScreenAvatar(
-            renderMode = voiceSettings.renderMode,
-            stateMachine = viewModel.animationStateMachine,
-            expressiveEnabled = voiceSettings.expressiveAnimationsEnabled,
-            avatarGender = voiceSettings.avatarGender,
-            avatarState = avatarState,
-            mouthOpenness = mouthOpenness,
-            micRmsAmplitude = micRms,
-            modifier = Modifier.fillMaxSize()
+        AsyncImage(
+            model = "file:///android_asset/emotions/${TaraPhotoEmotion.assetFor(emotionDirective.emotion)}.jpg",
+            contentDescription = "TARA expression: ${emotionDirective.emotion}",
+            placeholder = painterResource(id = R.drawable.img_tara_female),
+            error = painterResource(id = R.drawable.img_tara_female),
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter,
+            modifier = Modifier.fillMaxSize().testTag("tara_photo_emotion_avatar")
         )
 
         // 2. Floating Minimal Translucent Overlay HUD (top status/walk/profile & bottom chat/mic controls)
