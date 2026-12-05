@@ -60,15 +60,29 @@ class TaraSpeechRecognizer(
 
     fun startAlwaysOn(languageCode: String = "hi-IN") {
         currentLanguageCode = languageCode
+
+        // MainActivity calls this from both onCreate and onResume. Do not destroy
+        // a healthy recognizer every time the Activity resumes; that caused the
+        // microphone indicator/audio capture to repeatedly switch on and off.
+        if (wantAlwaysOn && (
+                isPausedForTts ||
+                _isListening.value ||
+                restartJob?.isActive == true ||
+                recognizer != null
+            )
+        ) {
+            _isAlwaysOnActive.value = true
+            return
+        }
+
         wantAlwaysOn = true
         _isAlwaysOnActive.value = true
 
         if (!hasMicPermission() || !SpeechRecognizer.isRecognitionAvailable(context)) {
             _isListening.value = false
+            _isAlwaysOnActive.value = false
             return
         }
-
-        if (isPausedForTts) return
 
         restartJob?.cancel()
         coroutineScope.launch(Dispatchers.Main) {
