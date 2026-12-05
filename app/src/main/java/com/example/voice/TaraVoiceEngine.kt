@@ -1,6 +1,7 @@
 package com.example.voice
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -87,7 +88,20 @@ class TaraVoiceEngine(
 
     init {
         try {
-            tts = TextToSpeech(context.applicationContext, this)
+            // Prefer Google's installed speech engine when present. It can use
+            // the device's downloaded high-quality Hindi voice data without a
+            // paid API key; fall back to the system default on other devices.
+            val googleEngineAvailable = try {
+                context.packageManager.getPackageInfo("com.google.android.tts", 0)
+                true
+            } catch (_: Exception) {
+                false
+            }
+            tts = if (googleEngineAvailable) {
+                TextToSpeech(context.applicationContext, this, "com.google.android.tts")
+            } else {
+                TextToSpeech(context.applicationContext, this)
+            }
         } catch (_: Exception) {
             isOfflineTtsInitialized = false
         }
@@ -474,7 +488,13 @@ class TaraVoiceEngine(
         }
 
         activeOfflineUtteranceToken = token
-        setupVoice(settings, cleanText, emotion.styleCue, emotion.name.lowercase())
+        val voiceReady = setupVoice(settings, cleanText, emotion.styleCue, emotion.name.lowercase())
+        if (!voiceReady) {
+            _ttsErrorMessage.value = "Hindi voice data is not installed. Install Hindi (India) voice data in your phone's Text-to-speech settings."
+            _activeVoiceInfo.value = "Hindi voice unavailable"
+            finishSpeaking(token, errorState = true)
+            return
+        }
         _isSpeaking.value = true
         _playbackState.value = VoicePlaybackState.PLAYING
 
@@ -573,10 +593,10 @@ class TaraVoiceEngine(
         textHint: String = "",
         speechStyle: String = "warm",
         emotion: String = "calm"
-    ) {
+    ): Boolean {
         pendingSettings = settings
-        if (!isOfflineTtsInitialized) return
-        val engine = tts ?: return
+        if (!isOfflineTtsInitialized) return false
+        val engine = tts ?: return false
 
         val containsDevanagari = textHint.any { it in '\u0900'..'\u097F' }
         val targetLocale = when {
@@ -595,6 +615,10 @@ class TaraVoiceEngine(
         val available = engine.isLanguageAvailable(targetLocale)
         if (available >= TextToSpeech.LANG_AVAILABLE) {
             engine.language = targetLocale
+        } else if (targetLocale.language == "hi") {
+            // Never pronounce Hindi text with an English voice; that was a
+            // major reason the offline fallback sounded wrong.
+            return false
         } else {
             val fallbackLocale = Locale("en", "IN")
             if (engine.isLanguageAvailable(fallbackLocale) >= TextToSpeech.LANG_AVAILABLE) {
@@ -650,10 +674,14 @@ class TaraVoiceEngine(
                 val bestVoice = selectStyledVoice(voices, targetLocale, settings.avatarGender, settings.voiceStyle)
                 if (bestVoice != null) {
                     engine.voice = bestVoice
+                    _activeVoiceInfo.value = "Hindi voice • " + bestVoice.name
+                } else {
+                    _activeVoiceInfo.value = "Hindi voice • system default"
                 }
             }
         } catch (_: Exception) {
         }
+        return true
     }
 
     private fun selectStyledVoice(
@@ -684,8 +712,9 @@ class TaraVoiceEngine(
                 styleHints.forEachIndexed { idx, hint ->
                     if (name.contains(hint)) score += (15 - idx).coerceAtLeast(3)
                 }
-                if (voice.quality >= Voice.QUALITY_HIGH) score += 6
-                if (!voice.isNetworkConnectionRequired) score += 3
+                if (voice.quality >= Voice.QUALITY_HIGH) score += 12
+                if (name.contains("neural") || name.contains("wavenet") || name.contains("studio")) score += 12
+                if (voice.isNetworkConnectionRequired) score += 2
                 score
             }
             .firstOrNull()
