@@ -151,6 +151,8 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startAlwaysOnMic() = orchestrator.startAlwaysOnVoiceSystem()
 
+    fun stopVoiceSystem() = orchestrator.stopBackgroundVoiceSystem()
+
     fun triggerLaunchHeartCheckIn() = orchestrator.triggerLaunchHeartCheckIn()
 
     fun enrollOwnerVoice(ownerName: String) = orchestrator.enrollOwnerVoice(ownerName)
