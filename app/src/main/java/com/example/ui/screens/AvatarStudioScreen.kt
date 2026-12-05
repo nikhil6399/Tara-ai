@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,8 +48,11 @@ import com.example.data.model.AvatarGender
 import com.example.data.model.AvatarRenderMode
 import com.example.data.model.AvatarState
 import com.example.ui.TaraViewModel
-import com.example.ui.components.TaraAvatar3D
-import com.example.ui.components.TaraFullScreenAvatar
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
+import com.example.ui.components.TaraPhotoEmotion
 import com.example.ui.components.avatarStateAccentColor
 import com.example.ui.theme.CyberCyan
 import com.example.ui.theme.IndianSaffron
@@ -170,37 +174,21 @@ fun AvatarStudioScreen(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Studio Avatar Preview (shows 3D Rigged Surface directly if SKELETAL_3D selected, else Portrait Preview)
-        if (voiceSettings.renderMode == AvatarRenderMode.SKELETAL_3D || voiceSettings.avatarGender == AvatarGender.MALE) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF0A1B3D),
-                border = BorderStroke(1.dp, avatarStateAccentColor(avatarState).copy(alpha = 0.7f)),
+        // Photo-only avatar preview. The 3D renderer is intentionally not used.
+        Crossfade(
+            targetState = TaraPhotoEmotion.assetFor(emotionDirective.emotion),
+            label = "tara_studio_photo_emotion"
+        ) { expressionAsset ->
+            AsyncImage(
+                model = "file:///android_asset/emotions/$expressionAsset.jpg",
+                contentDescription = "TARA expression: ${emotionDirective.emotion}",
+                placeholder = painterResource(id = R.drawable.img_tara_female),
+                error = painterResource(id = R.drawable.img_tara_female),
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(290.dp)
                     .testTag("studio_avatar_preview")
-            ) {
-                TaraFullScreenAvatar(
-                    renderMode = voiceSettings.renderMode,
-                    stateMachine = viewModel.animationStateMachine,
-                    expressiveEnabled = voiceSettings.expressiveAnimationsEnabled,
-                    avatarGender = voiceSettings.avatarGender,
-                    avatarState = avatarState,
-                    mouthOpenness = mouthOpenness,
-                    micRmsAmplitude = micRms
-                )
-            }
-        } else {
-            TaraAvatar3D(
-                avatarGender = voiceSettings.avatarGender,
-                avatarState = avatarState,
-                mouthOpenness = mouthOpenness,
-                micRmsAmplitude = micRms,
-                phonemeShape = currentPhoneme,
-                avatarSize = 230.dp,
-                interactiveGaze = true,
-                modifier = Modifier.testTag("studio_avatar_preview")
             )
         }
 
