@@ -1,0 +1,36 @@
+package com.example.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+@Database(
+    entities = [
+        ChatMessageEntity::class,
+        MemoryFactEntity::class,
+        DailyReminderEntity::class
+    ],
+    version = 1,
+    exportSchema = false
+)
+abstract class TaraDatabase : RoomDatabase() {
+    abstract fun taraDao(): TaraDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: TaraDatabase? = null
+
+        fun getInstance(context: Context): TaraDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    TaraDatabase::class.java,
+                    "tara_ai_local_db"
+                ).fallbackToDestructiveMigration().build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}

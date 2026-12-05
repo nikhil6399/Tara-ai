@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">TARA AI 🇮🇳</string>
+    <string name="accessibility_service_label">TARA AI Phone Automation</string>
+    <string name="accessibility_service_description">Enables TARA AI to perform system navigation commands like Home, Back, Recent apps, open notification panel, and interact with on-screen controls via voice.</string>
+    <string name="voice_service_notification_title">TARA AI is Active</string>
+    <string name="voice_service_notification_desc">Listening for "Hey TARA" voice commands</string>
+    <string name="tagline">Your Indian Personal AI Assistant</string>
+</resources>

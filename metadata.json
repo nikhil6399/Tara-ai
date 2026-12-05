@@ -1,0 +1,6 @@
+{
+  "name": "TARA AI 🇮🇳",
+  "description": "Advanced Indian Personal AI Assistant with 3D realistic avatars, natural Hindi-English voice, phone control automation, AI image generation and video generator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
