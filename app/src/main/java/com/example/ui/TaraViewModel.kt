@@ -8,8 +8,6 @@ import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.TaraApplication
-import com.example.avatar3d.GlbModelLoader
-import com.example.avatar3d.GlbModelStatus
 import com.example.data.model.AvatarGender
 import com.example.data.model.AvatarRenderMode
 import com.example.data.model.AvatarState
@@ -89,13 +87,6 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
     val ttsErrorMessage = voiceEngine.ttsErrorMessage
     val lastDetectedEmotion = voiceEngine.lastDetectedEmotion
 
-    private val _glbModelStatus = MutableStateFlow<GlbModelStatus>(
-        GlbModelStatus.RiggedPlaceholderActive(
-            reason = "Inspecting 3D asset bundle..."
-        )
-    )
-    val glbModelStatus: StateFlow<GlbModelStatus> = _glbModelStatus.asStateFlow()
-
     private val _isWalking = MutableStateFlow(false)
     val isWalking: StateFlow<Boolean> = _isWalking.asStateFlow()
 
@@ -126,7 +117,6 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
     init {
         loadInstalledApps()
         checkAccessibility()
-        inspectGlbModelAsset()
 
         viewModelScope.launch {
             orchestrator.mediaTriggers.collect { event ->
@@ -139,12 +129,6 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
-        }
-    }
-
-    private fun inspectGlbModelAsset() {
-        viewModelScope.launch(Dispatchers.IO) {
-            _glbModelStatus.value = GlbModelLoader.inspectAsset(app)
         }
     }
 
