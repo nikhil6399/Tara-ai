@@ -125,6 +125,7 @@ fun AssistantScreen(
     ) {
         Crossfade(
             targetState = TaraPhotoEmotion.assetFor(emotionDirective.emotion),
+            animationSpec = androidx.compose.animation.core.tween(durationMillis = 140),
             label = "tara_photo_emotion"
         ) { expressionAsset ->
             AsyncImage(
@@ -318,7 +319,7 @@ fun AssistantScreen(
                                     label = "tara_message_emotion_photo"
                                 ) { expressionAsset ->
                                     AsyncImage(
-                                        model = "file:///android_asset/emotions/\$expressionAsset.jpg",
+                                        model = "file:///android_asset/emotions/$expressionAsset.jpg",
                                         contentDescription = "TARA ${emotionDirective.emotion} expression",
                                         placeholder = painterResource(id = R.drawable.img_tara_female),
                                         error = painterResource(id = R.drawable.img_tara_female),
