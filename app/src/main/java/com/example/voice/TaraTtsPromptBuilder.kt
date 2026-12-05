@@ -98,7 +98,7 @@ object TaraTtsPromptBuilder {
             else -> "natural balanced conversational pace with realistic human pauses"
         }
         val persona = if (isFemale) {
-            "Adult Indian female AI companion named TARA with an extremely sweet, cute, soft, warm and pleasant voice, natural Indian Hindi accent, clear Devanagari/Hindi and Indian English pronunciation, smooth Hinglish flow, never robotic or monotonous"
+            "Adult Indian female AI voice named TARA with a pleasant, warm, clear and naturally expressive speaking style, authentic Indian Hindi accent, accurate Devanagari/Hindi and Indian English pronunciation, smooth everyday Hinglish flow, never robotic, exaggerated or monotonous"
         } else {
             "Warm, friendly Indian male AI companion named TARUN with clear natural Hindi and English pronunciation"
         }
@@ -120,7 +120,7 @@ object TaraTtsPromptBuilder {
             Voice Identity: $persona.
             Language & Accent: $langFocus. Maintain exact consistent speaker identity.
             Hindi clarity: When the transcript is in Hindi, speak it as written in fluent everyday Indian Hindi. Do not guess, translate, rewrite, omit or add words. Do not read Hindi as English or use an artificial foreign accent.
-            Voice quality: Sound like a clear, relaxed human conversation, not a robotic announcement. Keep vowels steady, consonants crisp, pauses natural and volume even. Avoid exaggerated sweetness, breathiness, dramatic pitch changes or drawn-out syllables.
+            Voice quality: Sound like a relaxed, friendly everyday conversation. Keep vowels steady, consonants crisp, pauses natural and volume even. Use subtle warmth and lively expression without exaggerated sweetness, breathiness, dramatic pitch changes or drawn-out syllables. Preserve natural Indian Hindi rhythm.
             Emotion Mode: ${emotion.displayName} — ${emotion.styleCue} ($intensityLabel).
             Delivery & Pacing: $paceNote. Follow natural question rises and gentle emphasis. Do not add, repeat, or skip words.
 
