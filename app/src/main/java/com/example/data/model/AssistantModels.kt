@@ -242,7 +242,7 @@ data class VoiceSettings(
     val autoListenAfterSpeaking: Boolean = true,
     val crossAppAssistEnabled: Boolean = true,
     val expressiveAnimationsEnabled: Boolean = true,
-    val renderMode: AvatarRenderMode = AvatarRenderMode.SKELETAL_3D
+    val renderMode: AvatarRenderMode = AvatarRenderMode.REFERENCE_VIDEO
 )
 
 enum class PhoneActionType {
