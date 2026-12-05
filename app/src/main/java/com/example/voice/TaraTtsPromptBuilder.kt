@@ -104,9 +104,9 @@ object TaraTtsPromptBuilder {
         }
 
         val langFocus = if (languageCode.startsWith("hi")) {
-            "Hindi and Hinglish with authentic Indian intonation"
+            "Clear standard Indian Hindi first, with natural everyday Hinglish only for English terms. Pronounce every Devanagari word accurately with crisp consonants, complete syllables and natural Indian Hindi intonation."
         } else {
-            "Indian English and Hindi with natural conversational warmth"
+            "Clear Indian English and Hindi with natural conversational pronunciation and warmth."
         }
 
         val taggedScript = if (emotionIntensity >= 0.35f) {
@@ -119,8 +119,10 @@ object TaraTtsPromptBuilder {
             # AUDIO PROFILE: ${if (isFemale) "TARA (Original Indian Female AI Companion)" else "TARUN"}
             Voice Identity: $persona.
             Language & Accent: $langFocus. Maintain exact consistent speaker identity.
+            Hindi clarity: When the transcript is in Hindi, speak it as written in fluent everyday Indian Hindi. Do not guess, translate, rewrite, omit or add words. Do not read Hindi as English or use an artificial foreign accent.
+            Voice quality: Sound like a clear, relaxed human conversation, not a robotic announcement. Keep vowels steady, consonants crisp, pauses natural and volume even. Avoid exaggerated sweetness, breathiness, dramatic pitch changes or drawn-out syllables.
             Emotion Mode: ${emotion.displayName} — ${emotion.styleCue} ($intensityLabel).
-            Delivery & Pacing: $paceNote. Follow natural question rises and exclamation emphasis. Do not add, repeat, or skip words.
+            Delivery & Pacing: $paceNote. Follow natural question rises and gentle emphasis. Do not add, repeat, or skip words.
 
             #### TRANSCRIPT
             $taggedScript
