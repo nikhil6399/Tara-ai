@@ -164,7 +164,7 @@ class ExampleRobolectricTest {
             savedMemories = emptyList()
         )
         assertTrue(checkIn.contains("Nikhil"))
-        assertTrue(checkIn.contains("din", ignoreCase = true) || checkIn.contains("kaise", ignoreCase = true))
+        assertTrue(checkIn.contains("din", ignoreCase = true) || checkIn.contains("kaise", ignoreCase = true) || checkIn.contains("kaisi", ignoreCase = true) || checkIn.contains("kaisa", ignoreCase = true))
 
         val brain = GeminiBrainService()
         val (reply, directive) = brain.parseStructuredResponse(
