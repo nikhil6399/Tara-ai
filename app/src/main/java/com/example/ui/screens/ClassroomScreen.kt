@@ -50,14 +50,14 @@ fun ClassroomScreen(viewModel: TaraViewModel, modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().background(Color(0xFF070C18)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("TARA AI LIVE CLASSROOM", color = CyberCyan, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        Text("Topic do — TARA diagram, voice explanation aur beech-beech mein questions ke saath padhayegi.",
+        Text("TARA KE SAATH PADHAI", color = CyberCyan, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text("Koi bhi topic likho. TARA aasan bhasha mein samjhayegi, diagram dikhayegi aur beech mein chhote sawaal poochegi.",
             color = Color(0xFFCBD5E1), fontSize = 13.sp)
         OutlinedTextField(
             value = topic,
             onValueChange = { topic = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Subject / Topic, jaise Photosynthesis") },
+            label = { Text("Kya padhna hai? Jaise Photosynthesis") },
             minLines = 1,
             maxLines = 3
         )
@@ -65,7 +65,7 @@ fun ClassroomScreen(viewModel: TaraViewModel, modifier: Modifier = Modifier) {
             value = level,
             onValueChange = { level = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Class / Level") },
+            label = { Text("Kaunsi class mein ho?") },
             singleLine = true
         )
         Button(
@@ -73,12 +73,14 @@ fun ClassroomScreen(viewModel: TaraViewModel, modifier: Modifier = Modifier) {
                 val selected = topic.trim()
                 if (selected.isNotEmpty()) {
                     viewModel.sendMessage(
-                        "You are TARA AI, an interactive Hindi teacher. Teach topic: $selected. Student level: $level. " +
-                        "Start with learning goals and a simple step-by-step explanation. Include a clear topic-specific labelled " +
-                        "text diagram or flowchart in a fenced text block that is readable on a phone. Explain every label. " +
-                        "Use simple examples and formulas where relevant. Then ask exactly ONE checkpoint question and WAIT for " +
-                        "the student's answer. Do not reveal its answer until the student responds. Keep the lesson interactive; " +
-                        "after checking the answer, explain mistakes kindly and ask the next question."
+                        "You are TARA, a friendly teacher who speaks like a normal person in everyday Hindi or easy Hinglish. Teach topic: $selected. Student level: $level. " +
+                        "Use simple daily-use words, not textbook-style or overly formal language. Explain as if talking to a student sitting in front of you. " +
+                        "Start with a familiar real-life example, then explain one small idea at a time. Include a clear topic-specific labelled " +
+                        "text diagram or flowchart that is easy to read on a phone, and explain each part in simple words. Explain formulas " +
+                        "with a small example. Keep sentences natural and easy to speak aloud. Ask exactly ONE simple checkpoint question " +
+                        "and WAIT for the student's answer; do not give its answer early. After the student replies, say clearly whether it is " +
+                        "right, explain gently in common language, and ask just one next question. If the student is confused, explain again " +
+                        "using an even simpler example."
                     )
                 }
             },
@@ -86,7 +88,7 @@ fun ClassroomScreen(viewModel: TaraViewModel, modifier: Modifier = Modifier) {
             enabled = topic.isNotBlank()
         ) {
             androidx.compose.material3.Icon(Icons.Default.PlayArrow, contentDescription = null)
-            Text(" Start Lesson")
+            Text(" Padhai shuru karo")
         }
 
         Card(
@@ -98,26 +100,26 @@ fun ClassroomScreen(viewModel: TaraViewModel, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("LESSON BOARD", color = CyberCyan, fontWeight = FontWeight.Bold)
+                Text("AAJ KI PADHAI", color = CyberCyan, fontWeight = FontWeight.Bold)
                 if (latestTutorReply.isBlank()) {
-                    Text("Lesson yahan dikhega. Topic likhkar Start Lesson dabayein.",
+                    Text("Yahan samjhana shuru hoga. Upar topic likhkar Padhai shuru karo dabao.",
                         color = Color(0xFF94A3B8))
                 } else {
                     Text(latestTutorReply, color = Color.White, fontSize = 14.sp, lineHeight = 21.sp)
                     Button(onClick = { viewModel.speakText(latestTutorReply) }) {
                         androidx.compose.material3.Icon(Icons.Default.RecordVoiceOver, contentDescription = null)
-                        Text(" Voice mein samjhao")
+                        Text(" Awaaz mein suno")
                     }
                 }
             }
         }
 
-        Text("LIVE QUESTION / DOUBT", color = CyberCyan, fontWeight = FontWeight.Bold)
+        Text("APNA JAWAB YA SAWAL LIKHO", color = CyberCyan, fontWeight = FontWeight.Bold)
         OutlinedTextField(
             value = answer,
             onValueChange = { answer = it },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Apna answer ya doubt likho") },
+            label = { Text("Yahan jawab ya sawal likho") },
             minLines = 1,
             maxLines = 3
         )
@@ -136,7 +138,7 @@ fun ClassroomScreen(viewModel: TaraViewModel, modifier: Modifier = Modifier) {
             enabled = answer.isNotBlank()
         ) {
             androidx.compose.material3.Icon(Icons.Default.Send, contentDescription = null)
-            Text(" Submit Answer / Ask Doubt")
+            Text(" Bhej do")
         }
         Spacer(Modifier.height(4.dp))
     }
