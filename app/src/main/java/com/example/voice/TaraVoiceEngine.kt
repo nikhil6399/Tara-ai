@@ -165,6 +165,7 @@ class TaraVoiceEngine(
         speechStyle: String = "warm",
         emotion: String = "calm",
         explicitVoiceEmotion: TaraVoiceEmotion? = null,
+        emotionIntensityOverride: Float? = null,
         onDone: (() -> Unit)? = null
     ) {
         val cleanText = TaraTtsPromptBuilder.sanitizeSpokenText(text)
@@ -211,7 +212,7 @@ class TaraVoiceEngine(
                     spokenText = cleanText,
                     profile = resolvedProfile,
                     emotion = resolvedEmotion,
-                    emotionIntensity = settings.emotionIntensity,
+                    emotionIntensity = (emotionIntensityOverride ?: settings.emotionIntensity).coerceIn(0.2f, 1.0f),
                     speechRate = settings.speechRate,
                     languageCode = settings.languageCode
                 )
