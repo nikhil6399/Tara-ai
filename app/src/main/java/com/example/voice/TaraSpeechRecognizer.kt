@@ -84,8 +84,12 @@ class TaraSpeechRecognizer(
             return
         }
 
+        // Keep the start coroutine in restartJob before yielding. MainActivity,
+        // onResume, and the foreground service can all request startup together.
+        // Without this guard they created multiple recognizers and repeatedly
+        // tore each other down, making the mic indicator flicker.
         restartJob?.cancel()
-        coroutineScope.launch(Dispatchers.Main) {
+        restartJob = coroutineScope.launch(Dispatchers.Main) {
             initAndStartRecognizer()
         }
     }
