@@ -44,10 +44,6 @@ class MainActivity : ComponentActivity() {
             Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
 
-        if (micAlreadyGranted) {
-            viewModel.startAlwaysOnMic()
-        }
-
         requestInitialPermissions()
 
         setContent {
@@ -91,5 +87,11 @@ class MainActivity : ComponentActivity() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             viewModel.startAlwaysOnMic()
         }
+    }
+
+    override fun onStop() {
+        // Stop microphone capture as soon as TARA leaves the foreground.
+        viewModel.stopVoiceSystem()
+        super.onStop()
     }
 }
