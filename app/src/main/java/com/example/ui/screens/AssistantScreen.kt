@@ -307,14 +307,39 @@ fun AssistantScreen(
 
                             Spacer(modifier = Modifier.height(2.dp))
 
-                            Text(
-                                text = lastAssistantMessage.text,
-                                color = Color(0xFFF8FAFC),
-                                fontSize = 13.sp,
-                                lineHeight = 17.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Crossfade(
+                                    targetState = TaraPhotoEmotion.assetFor(emotionDirective.emotion),
+                                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 140),
+                                    label = "tara_message_emotion_photo"
+                                ) { expressionAsset ->
+                                    AsyncImage(
+                                        model = "file:///android_asset/emotions/\$expressionAsset.jpg",
+                                        contentDescription = "TARA ${emotionDirective.emotion} expression",
+                                        placeholder = painterResource(id = R.drawable.img_tara_female),
+                                        error = painterResource(id = R.drawable.img_tara_female),
+                                        contentScale = ContentScale.Crop,
+                                        alignment = Alignment.TopCenter,
+                                        modifier = Modifier
+                                            .size(width = 58.dp, height = 66.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .testTag("tara_message_emotion_photo")
+                                    )
+                                }
+                                Text(
+                                    text = lastAssistantMessage.text,
+                                    color = Color(0xFFF8FAFC),
+                                    fontSize = 13.sp,
+                                    lineHeight = 17.sp,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
 
                             if (lastActionStatus != null) {
                                 Spacer(modifier = Modifier.height(2.dp))
