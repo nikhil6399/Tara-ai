@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -85,6 +86,7 @@ fun AssistantScreen(
     val lastActionStatus by viewModel.lastActionStatus.collectAsState()
     val inputText by viewModel.inputText.collectAsState()
     val emotionDirective by viewModel.emotionDirective.collectAsState()
+    val isWalking by viewModel.isWalking.collectAsState()
 
     val micPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -121,15 +123,20 @@ fun AssistantScreen(
             .imePadding()
             .testTag("assistant_fullscreen_root")
     ) {
-        AsyncImage(
-            model = "file:///android_asset/emotions/${TaraPhotoEmotion.assetFor(emotionDirective.emotion)}.jpg",
-            contentDescription = "TARA expression: ${emotionDirective.emotion}",
-            placeholder = painterResource(id = R.drawable.img_tara_female),
-            error = painterResource(id = R.drawable.img_tara_female),
-            contentScale = ContentScale.Crop,
-            alignment = Alignment.TopCenter,
-            modifier = Modifier.fillMaxSize().testTag("tara_photo_emotion_avatar")
-        )
+        Crossfade(
+            targetState = TaraPhotoEmotion.assetFor(emotionDirective.emotion),
+            label = "tara_photo_emotion"
+        ) { expressionAsset ->
+            AsyncImage(
+                model = "file:///android_asset/emotions/$expressionAsset.jpg",
+                contentDescription = "TARA expression: ${emotionDirective.emotion}",
+                placeholder = painterResource(id = R.drawable.img_tara_female),
+                error = painterResource(id = R.drawable.img_tara_female),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize().testTag("tara_photo_emotion_avatar")
+            )
+        }
 
         // 2. Floating Minimal Translucent Overlay HUD (top status/walk/profile & bottom chat/mic controls)
         Column(
