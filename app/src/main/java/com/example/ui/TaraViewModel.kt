@@ -336,7 +336,7 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
         prefs.updateAvatarGender(gender)
         orchestrator.setAvatarState(AvatarState.HAPPY)
         val greeting = if (gender == AvatarGender.FEMALE) {
-            "Namaste jaan, main TARA hoon. Bolo, kaise madad karoon?"
+            "Namaste! Main TARA hoon. Boliye, main kaise madad kar sakti hoon?"
         } else {
             "Namaste! Main TARUN hoon. Bataiye kya karna hai?"
         }
