@@ -32,10 +32,7 @@ object TaraPhotoEmotion {
         "warm_affection" to "05_warm_affection",
         "annoyed" to "12_annoyed",
         "frustrated" to "14_frustrated",
-        "confident" to "17_confident",
-        "empathetic" to "05_warm_affection",
-        "explaining" to "17_confident",
-        "shy" to "02_gentle_smile"
+        "confident" to "17_confident"
     )
 
     fun assetFor(emotion: String): String =
