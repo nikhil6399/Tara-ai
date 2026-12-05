@@ -315,9 +315,10 @@ class PrimitiveBuilder:
                 e = grid[r + 1][c + 1]
                 self.indices.extend([a, d, b, b, d, e])
 
-    def add_lofted_tube(self, profiles, cols, j_fn, uv_box=(0.0, 0.0, 1.0, 1.0), close_caps=False, morph_fn=None):
+    def add_lofted_tube(self, profiles, cols, j_fn, uv_box=(0.0, 0.0, 1.0, 1.0), close_caps=False, morph_fn=None, radius_mod_fn=None):
         """
         profiles: list of (y_val, rx, rz, cx, cz) from bottom to top.
+        radius_mod_fn: optional (tu, tv) -> float scale multiplier on rx, rz for sculpted pleats/folds.
         """
         rows = len(profiles) - 1
         grid = []
@@ -335,10 +336,13 @@ class PrimitiveBuilder:
                 tu = c / cols
                 ang = (tu - 0.5) * 2.0 * math.pi
                 sa, ca = math.sin(ang), math.cos(ang)
-                px = cx + sa * rx
-                pz = cz + ca * rz
-                nx = sa / max(0.01, rx)
-                nz = ca / max(0.01, rz)
+                rmod = radius_mod_fn(tu, tv) if radius_mod_fn else 1.0
+                cur_rx = rx * rmod
+                cur_rz = rz * rmod
+                px = cx + sa * cur_rx
+                pz = cz + ca * cur_rz
+                nx = sa / max(0.01, cur_rx)
+                nz = ca / max(0.01, cur_rz)
                 ny = -dr_avg * math.hypot(nx, nz)
                 pos = (px, py, pz)
                 norm = normalize((nx, ny, nz))
@@ -550,8 +554,8 @@ def build_character_primitives():
     def head_uv_fn(pos, tu, tv):
         return ((4,), (1.0,))
 
-    # Build sculpted head directly with front-centered UV
-    head_rows, head_cols = 28, 36
+    # Build sculpted head directly with front-centered UV (ultra-smooth anatomical grid)
+    head_rows, head_cols = 36, 44
     head_grid = []
     for r in range(head_rows + 1):
         tv = r / head_rows
@@ -562,7 +566,6 @@ def build_character_primitives():
             # Front tu=0.5 -> tex_u=0.5; wrap back symmetrically cleanly
             tex_u = max(0.01, min(0.99, 0.5 + (tu - 0.5) * 1.35))
             tex_v = max(0.02, min(0.76, 0.76 - tv * 0.72))
-            # Push lips/cheeks into 0.32..0.68 range cleanly
             row_idx.append(skin_prim.add_vertex(pos, norm, (tex_u, tex_v), (4, 0, 0, 0), (1.0, 0.0, 0.0, 0.0), head_morph))
         head_grid.append(row_idx)
     for r in range(head_rows):
@@ -587,7 +590,7 @@ def build_character_primitives():
         def eye_j(pos, tu, tv, b=bone_idx):
             return (b, 4, 0, 0), (1.0, 0.0, 0.0, 0.0)
 
-        skin_prim.add_grid(10, 12, eye_fn, eye_j, uv_scale=(0.48, 0.19), uv_offset=(u0_off + 0.01, 0.805))
+        skin_prim.add_grid(14, 18, eye_fn, eye_j, uv_scale=(0.46, 0.18), uv_offset=(u0_off + 0.02, 0.81))
 
     # Neck (blended between Chest=2, Neck=3, Head=4)
     neck_profiles = [
@@ -597,7 +600,7 @@ def build_character_primitives():
         (1.465, 0.048, 0.050, 0.0, 0.006),
     ]
     skin_prim.add_lofted_tube(
-        neck_profiles, 18,
+        neck_profiles, 22,
         lambda pos, tu, tv: ((3, 4 if tv > 0.5 else 2, 0, 0), (0.65, 0.35, 0.0, 0.0)),
         uv_box=(0.1, 0.65, 0.3, 0.76)
     )
@@ -610,7 +613,7 @@ def build_character_primitives():
             (1.568, 0.009, 0.015, side * 0.089, -0.006),
         ]
         skin_prim.add_lofted_tube(
-            ear_profiles, 10,
+            ear_profiles, 12,
             lambda pos, tu, tv: ((4, 0, 0, 0), (1.0, 0.0, 0.0, 0.0)),
             uv_box=(0.05, 0.4, 0.15, 0.55), close_caps=True
         )
@@ -627,9 +630,9 @@ def build_character_primitives():
         (1.672, 0.006, 0.006, 0.0, -0.004),
     ]
     hair_prim.add_lofted_tube(
-        crown_profiles, 26,
+        crown_profiles, 32,
         lambda pos, tu, tv: ((4, 0, 0, 0), (1.0, 0.0, 0.0, 0.0)),
-        uv_box=(0.0, 0.25, 0.75, 0.95), close_caps=True
+        uv_box=(0.0, 0.05, 0.72, 0.95), close_caps=True
     )
 
     # Flowing Back Hair Cascade (Bone 22 Hair_Back + Chest 2 / Head 4)
@@ -641,9 +644,9 @@ def build_character_primitives():
         (1.585, 0.095, 0.050, 0.0, -0.050),
     ]
     hair_prim.add_lofted_tube(
-        back_hair_profiles, 20,
+        back_hair_profiles, 24,
         lambda pos, tu, tv: ((22, 4 if tv > 0.6 else 2, 0, 0), (0.72, 0.28, 0.0, 0.0)),
-        uv_box=(0.0, 0.25, 0.75, 1.0), close_caps=True
+        uv_box=(0.0, 0.10, 0.72, 0.98), close_caps=True
     )
 
     # Soft Side-Framing Locks (Left & Right) + Bangs
@@ -655,21 +658,21 @@ def build_character_primitives():
             (1.585, 0.028, 0.034, side * 0.082, 0.026),
         ]
         hair_prim.add_lofted_tube(
-            lock_profiles, 12,
+            lock_profiles, 16,
             lambda pos, tu, tv: ((4, 22, 0, 0), (0.75, 0.25, 0.0, 0.0)),
-            uv_box=(0.05, 0.3, 0.65, 0.95), close_caps=True
+            uv_box=(0.05, 0.15, 0.68, 0.95), close_caps=True
         )
 
-    # Glowing Cyan Butterfly Hair Clip (Right temple of head, UV corner u>0.80, v<0.20)
+    # Glowing Cyan Butterfly Hair Clip (Right temple of head, UV corner u>0.75, v<0.25)
     clip_profiles = [
         (1.612, 0.022, 0.008, 0.078, 0.072),
         (1.628, 0.028, 0.010, 0.080, 0.074),
         (1.644, 0.018, 0.008, 0.078, 0.072),
     ]
     hair_prim.add_lofted_tube(
-        clip_profiles, 10,
+        clip_profiles, 12,
         lambda pos, tu, tv: ((4, 0, 0, 0), (1.0, 0.0, 0.0, 0.0)),
-        uv_box=(0.82, 0.02, 0.98, 0.18), close_caps=True
+        uv_box=(0.78, 0.02, 0.98, 0.22), close_caps=True
     )
 
     # ------------------------------------------------------------------
@@ -683,7 +686,7 @@ def build_character_primitives():
         (1.095, 0.104, 0.082, 0.0, 0.004),
     ]
     skin_prim.add_lofted_tube(
-        waist_profiles, 24,
+        waist_profiles, 28,
         lambda pos, tu, tv: ((1, 2 if tv > 0.6 else 0, 0, 0), (0.65, 0.35, 0.0, 0.0)),
         uv_box=(0.08, 0.65, 0.25, 0.76)
     )
@@ -697,12 +700,13 @@ def build_character_primitives():
         (1.355, 0.072, 0.062, 0.0, 0.002),
     ]
     outfit_prim.add_lofted_tube(
-        top_profiles, 28,
+        top_profiles, 36,
         lambda pos, tu, tv: ((2, 1 if tv < 0.35 else 3, 0, 0), (0.80, 0.20, 0.0, 0.0)),
-        uv_box=(0.0, 0.10, 1.0, 0.80), close_caps=True
+        uv_box=(0.0, 0.04, 1.0, 0.48), close_caps=True
     )
 
     # Flared Pleated Skirt with White Trim Band (Skirt bone 23 + Hips 0)
+    # 48 cols + 16 geometric pleats sculpted directly into the 3D surface
     skirt_profiles = [
         (0.625, 0.228, 0.185, 0.0, 0.0),
         (0.680, 0.206, 0.168, 0.0, 0.0),
@@ -711,22 +715,49 @@ def build_character_primitives():
         (0.895, 0.124, 0.095, 0.0, 0.0),
     ]
     outfit_prim.add_lofted_tube(
-        skirt_profiles, 32,
+        skirt_profiles, 48,
         lambda pos, tu, tv: ((23, 0, 0, 0), (0.75, 0.25, 0.0, 0.0)),
-        uv_box=(0.0, 0.55, 1.0, 0.95), close_caps=True
+        uv_box=(0.0, 0.50, 1.0, 0.98), close_caps=True,
+        radius_mod_fn=lambda tu, tv: 1.0 + 0.048 * math.sin(tu * 32.0 * math.pi) * (1.0 - tv * 0.72)
     )
 
-    # Star Belt Buckle
-    buckle_profiles = [
-        (0.870, 0.026, 0.016, 0.0, 0.102),
-        (0.895, 0.032, 0.018, 0.0, 0.104),
-        (0.920, 0.026, 0.016, 0.0, 0.102),
-    ]
-    outfit_prim.add_lofted_tube(
-        buckle_profiles, 12,
-        lambda pos, tu, tv: ((0, 23, 0, 0), (0.7, 0.3, 0.0, 0.0)),
-        uv_box=(0.44, 0.36, 0.56, 0.48), close_caps=True
+    # 3D Star Belt Buckle at front center (y=0.895, z=0.104, attached to bone 0 Hips / 23 Skirt)
+    star_points = []
+    outer_r, inner_r, s_depth = 0.024, 0.010, 0.007
+    s_cx, s_cy, s_cz = 0.0, 0.895, 0.104
+    for i in range(10):
+        ang = math.pi / 2.0 + i * (math.pi / 5.0)
+        r = outer_r if (i % 2 == 0) else inner_r
+        star_points.append((s_cx + r * math.cos(ang), s_cy + r * math.sin(ang)))
+    apex = outfit_prim.add_vertex(
+        (s_cx, s_cy, s_cz + s_depth),
+        (0.0, 0.0, 1.0),
+        (0.50, 0.53),
+        (0, 23, 0, 0),
+        (0.7, 0.3, 0.0, 0.0)
     )
+    base_center = outfit_prim.add_vertex(
+        (s_cx, s_cy, s_cz - s_depth * 0.3),
+        (0.0, 0.0, -1.0),
+        (0.50, 0.53),
+        (0, 23, 0, 0),
+        (0.7, 0.3, 0.0, 0.0)
+    )
+    ring_indices = []
+    for i, (sx, sy) in enumerate(star_points):
+        norm = normalize((sx - s_cx, sy - s_cy, s_depth * 0.5))
+        idx = outfit_prim.add_vertex(
+            (sx, sy, s_cz),
+            norm,
+            (0.48 + 0.04 * (sx - s_cx) / outer_r, 0.53 + 0.04 * (sy - s_cy) / outer_r),
+            (0, 23, 0, 0),
+            (0.7, 0.3, 0.0, 0.0)
+        )
+        ring_indices.append(idx)
+    for i in range(10):
+        i_next = (i + 1) % 10
+        outfit_prim.indices.extend([apex, ring_indices[i], ring_indices[i_next]])
+        outfit_prim.indices.extend([base_center, ring_indices[i_next], ring_indices[i]])
 
     # ------------------------------------------------------------------
     # D. ARTICULATED ARMS + HANDS + 5 FINGERS EACH
@@ -954,16 +985,20 @@ def pack_glb(out_glb_path, tex_out_dir):
     os.makedirs(os.path.dirname(out_glb_path), exist_ok=True)
     os.makedirs(tex_out_dir, exist_ok=True)
 
-    # 1. Generate & save standalone PNG textures + embed inside GLB
-    tex_specs = [
-        ("tara_face_skin.png", build_face_skin_png()),
-        ("tara_outfit.png", build_outfit_png()),
-        ("tara_hair.png", build_hair_png()),
-        ("tara_shoes.png", build_shoes_png()),
-    ]
-    for fname, data in tex_specs:
-        with open(os.path.join(tex_out_dir, fname), "wb") as f:
-            f.write(data)
+    # 1. Load high-resolution extracted PBR textures from disk (or fallback) + embed inside GLB
+    tex_names = ["tara_face_skin.png", "tara_outfit.png", "tara_hair.png", "tara_shoes.png"]
+    fallback_builders = [build_face_skin_png, build_outfit_png, build_hair_png, build_shoes_png]
+    tex_specs = []
+    for fname, fb_fn in zip(tex_names, fallback_builders):
+        fpath = os.path.join(tex_out_dir, fname)
+        if os.path.exists(fpath):
+            with open(fpath, "rb") as f:
+                data = f.read()
+        else:
+            data = fb_fn()
+            with open(fpath, "wb") as f:
+                f.write(data)
+        tex_specs.append((fname, data))
 
     bin_buf = bytearray()
     buffer_views = []

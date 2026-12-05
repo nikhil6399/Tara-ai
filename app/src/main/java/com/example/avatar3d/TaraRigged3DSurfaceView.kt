@@ -160,9 +160,12 @@ private class Tara3DSkeletalRenderer(
             attribute vec2 aTexCoord;
             varying vec3 vNormal;
             varying vec2 vTexCoord;
+            varying vec3 vViewDir;
             void main() {
+                vec4 worldPos = uModelMatrix * vec4(aPosition, 1.0);
                 vNormal = normalize((uModelMatrix * vec4(aNormal, 0.0)).xyz);
                 vTexCoord = aTexCoord;
+                vViewDir = normalize(vec3(0.0, 0.80, 3.28) - worldPos.xyz);
                 gl_Position = uMVPMatrix * vec4(aPosition, 1.0);
             }
         """.trimIndent()
@@ -173,16 +176,34 @@ private class Tara3DSkeletalRenderer(
             uniform vec4 uTint;
             varying vec3 vNormal;
             varying vec2 vTexCoord;
+            varying vec3 vViewDir;
             void main() {
                 vec4 texColor = texture2D(uTexture, vTexCoord) * uTint;
                 vec3 n = normalize(vNormal);
-                vec3 keyLight = normalize(vec3(0.32, 0.72, 0.88));
-                vec3 fillLight = normalize(vec3(-0.45, 0.25, 0.65));
+                vec3 v = normalize(vViewDir);
+
+                // Studio dual-light setup: Key warm light + Cool azure fill
+                vec3 keyLight = normalize(vec3(0.35, 0.78, 0.82));
+                vec3 fillLight = normalize(vec3(-0.48, 0.28, 0.62));
+
                 float diffKey = max(dot(n, keyLight), 0.0);
                 float diffFill = max(dot(n, fillLight), 0.0);
-                float fresnel = pow(1.0 - max(n.z, 0.0), 2.2);
-                vec3 softBlueRim = vec3(0.24, 0.76, 1.0) * fresnel * 0.34;
-                vec3 lit = texColor.rgb * (0.56 + 0.44 * diffKey + 0.18 * diffFill) + softBlueRim;
+
+                // Blinn-Phong specular highlight for silky hair sheen, glossy lips & metallic star emblem
+                vec3 hKey = normalize(keyLight + v);
+                float specKey = pow(max(dot(n, hKey), 0.0), 28.0);
+                vec3 specular = vec3(0.96, 0.98, 1.0) * specKey * 0.26;
+
+                // Fresnel rim lighting with soft cyan glow matching the futuristic room
+                float ndotv = max(dot(n, v), 0.0);
+                float fresnel = pow(1.0 - ndotv, 2.4);
+                vec3 rimGlow = vec3(0.28, 0.78, 1.0) * fresnel * 0.36;
+
+                // Balanced ambient + diffuse + specular + rim
+                vec3 ambient = vec3(0.50, 0.52, 0.56) * texColor.rgb;
+                vec3 diffuse = texColor.rgb * (0.50 * diffKey + 0.16 * diffFill);
+                vec3 lit = ambient + diffuse + specular + rimGlow;
+
                 gl_FragColor = vec4(lit, texColor.a);
             }
         """.trimIndent()
