@@ -303,11 +303,11 @@ class GeminiBrainService(
                 )
             }
         }
-        val hindiSearchSuffix = Regex("(.+?)\\s+(?:search karo|search karke play karo|play karo|bajao|chalao)", RegexOption.IGNORE_CASE).find(normalized)
+        val hindiSearchSuffix = Regex("(.+?)\\s+(?:search karo|search karke play karo|play karo|bajao|chalao|video khojo|video dhundo|khojo|dhundo)", RegexOption.IGNORE_CASE).find(normalized)
         if (hindiSearchSuffix != null) {
             val detectedTargetApp = KNOWN_APPS.firstOrNull { normalized.contains(it) }
             val rawQuery = hindiSearchSuffix.groupValues[1]
-                .replace(Regex("(youtube par|youtube me|spotify par|chrome me|ismein|gaana|video|aur|kholo|open)", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("(youtube par|youtube pe|youtube me|spotify par|spotify pe|chrome me|ismein|gaana|video|aur|kholo|open)", RegexOption.IGNORE_CASE), "")
                 .trim()
             if (rawQuery.isNotBlank() && !rawQuery.contains("app") && !rawQuery.contains("flashlight")) {
                 return PhoneCommand(
