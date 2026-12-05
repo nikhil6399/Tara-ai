@@ -68,9 +68,14 @@ class GeminiBrainService(
         private const val PRIMARY_TIMEOUT_MS = 25_000L
         private const val FALLBACK_TIMEOUT_MS = 35_000L
 
+        // Keep this list aligned with the bundled 20-expression photo set and voice mapping.
         private val ALLOWED_EMOTIONS = listOf(
-            "happy", "sad", "angry", "surprised", "curious",
-            "thinking", "calm", "empathetic", "explaining"
+            "neutral", "gentle_smile", "happy", "laughing", "warm_affection",
+            "thinking", "sad", "worried", "surprised", "curious", "confused",
+            "annoyed", "serious", "frustrated", "excited", "calm", "confident",
+            "playful", "sleepy", "grateful",
+            // Backward-compatible semantic aliases used by existing local replies.
+            "angry", "empathetic", "explaining", "shy"
         )
 
         private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
@@ -102,10 +107,10 @@ class GeminiBrainService(
                 "reply" to Schema.string("Short, natural, friendly spoken reply in Hindi, Hinglish, or English"),
                 "emotion" to Schema.enumeration(
                     values = ALLOWED_EMOTIONS,
-                    description = "Conversational animation emotion state"
+                    description = "Choose the single best expression for the meaning and tone of the reply. Use the most specific available state; keep this emotion consistent with speechStyle and intensity. neutral, gentle_smile, happy, laughing, warm_affection, thinking, sad, worried, surprised, curious, confused, annoyed, serious, frustrated, excited, calm, confident, playful, sleepy, grateful."
                 ),
                 "gesture" to Schema.string("Matching gesture e.g. wave, excited, gentle_nod, open_palms, comfort_lean, calm_breathe"),
-                "intensity" to Schema.double("Animation intensity between 0.2 and 1.0"),
+                "intensity" to Schema.double("Shared expression and voice intensity between 0.2 and 1.0; use the same strength for the face and spoken delivery."),
                 "speechStyle" to Schema.string("Speaking delivery style e.g. enthusiastic, warm, gentle, calm, curious, clear")
             )
         )
