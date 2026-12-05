@@ -423,7 +423,8 @@ class TaraVoiceOrchestrator(
                         text = finalReply,
                         targetState = targetState,
                         speechStyle = directive.speechStyle,
-                        emotion = directive.emotion
+                        emotion = directive.emotion,
+                        emotionIntensity = directive.intensity
                     )
                 }
                 is BrainResult.Error -> {
@@ -451,7 +452,8 @@ class TaraVoiceOrchestrator(
         targetState: AvatarState = AvatarState.TALKING,
         speechStyle: String = "warm",
         emotion: String = "calm",
-        explicitVoiceEmotion: TaraVoiceEmotion? = null
+        explicitVoiceEmotion: TaraVoiceEmotion? = null,
+        emotionIntensity: Float? = null
     ) {
         speechRecognizer.pauseForSpeech()
         animationStateMachine.transitionTo(targetState)
@@ -462,6 +464,7 @@ class TaraVoiceOrchestrator(
             speechStyle = speechStyle,
             emotion = emotion,
             explicitVoiceEmotion = explicitVoiceEmotion,
+            emotionIntensityOverride = emotionIntensity,
             onDone = {
                 animationStateMachine.transitionTo(AvatarState.LISTENING)
                 if (!_isRecordingVoicePrint.value) {
