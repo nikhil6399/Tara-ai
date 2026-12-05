@@ -45,16 +45,16 @@ sealed class GeminiTtsResult {
  * Primary Gemini Text-to-Speech client powered by Firebase AI Logic (`Firebase.ai`) and App Check.
  * Zero secret API keys are stored or embedded in the APK.
  *
- * Uses `gemini-3.1-flash-tts-preview` (free-tier eligible in Google AI Studio / Firebase AI Logic)
- * with transient fallback to `gemini-3.8-flash-tts` on 429/503/timeout.
+ * Uses the current `gemini-3.8-flash-tts` model with a transient
+ * `gemini-3.8-flash-lite-tts` fallback. Hindi speech is explicitly localized to hi-IN.
  */
 class GeminiTtsService(
     private val context: Context
 ) {
     companion object {
         private const val TAG = "GeminiTtsService"
-        const val PRIMARY_TTS_MODEL = "gemini-3.1-flash-tts-preview"
-        const val FALLBACK_TTS_MODEL = "gemini-3.8-flash-tts"
+        const val PRIMARY_TTS_MODEL = "gemini-3.8-flash-tts"
+        const val FALLBACK_TTS_MODEL = "gemini-3.8-flash-lite-tts"
         private const val PRIMARY_TIMEOUT_MS = 20_000L
         private const val FALLBACK_TIMEOUT_MS = 25_000L
     }
@@ -100,12 +100,21 @@ class GeminiTtsService(
             languageCode = languageCode
         )
 
+        // Explicitly pin Hindi to the Indian locale. This is stronger than relying
+        // only on prompt wording and prevents Hindi transcripts being treated as English.
+        val speechLanguageCode = when {
+            languageCode.startsWith("hi", ignoreCase = true) -> "hi-IN"
+            languageCode.startsWith("en", ignoreCase = true) -> "en-IN"
+            else -> languageCode
+        }
+
         val primaryResult = requestFromModel(
             modelName = PRIMARY_TTS_MODEL,
             timeoutMs = PRIMARY_TIMEOUT_MS,
             prompt = ttsPrompt,
             profile = profile,
-            emotion = emotion
+            emotion = emotion,
+            languageCode = speechLanguageCode
         )
 
         if (primaryResult is GeminiTtsResult.Success) {
@@ -125,7 +134,8 @@ class GeminiTtsService(
             timeoutMs = FALLBACK_TIMEOUT_MS,
             prompt = ttsPrompt,
             profile = profile,
-            emotion = emotion
+            emotion = emotion,
+            languageCode = speechLanguageCode
         )
     }
 
@@ -135,12 +145,16 @@ class GeminiTtsService(
         timeoutMs: Long,
         prompt: String,
         profile: TaraVoiceProfile,
-        emotion: TaraVoiceEmotion
+        emotion: TaraVoiceEmotion,
+        languageCode: String
     ): GeminiTtsResult {
         return try {
             val config = generationConfig {
                 responseModalities = listOf(ResponseModality.AUDIO)
-                speechConfig = SpeechConfig(Voice(profile.geminiVoiceName))
+                speechConfig = SpeechConfig(
+                    voice = Voice(profile.geminiVoiceName),
+                    languageCode = languageCode
+                )
             }
             val model = Firebase.ai.generativeModel(
                 modelName = modelName,
