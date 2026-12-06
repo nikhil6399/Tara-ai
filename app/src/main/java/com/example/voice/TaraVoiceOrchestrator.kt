@@ -58,7 +58,7 @@ class TaraVoiceOrchestrator(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    val voiceEngine = TaraVoiceEngine(context, scope)
+    val voiceEngine = TaraVoiceEngine(context, scope) { prefs.getGeminiApiKey() }
     val biometricManager = VoiceBiometricManager(context)
     val animationStateMachine = TaraAnimationStateMachine()
 
