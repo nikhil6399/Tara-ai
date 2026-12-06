@@ -72,6 +72,7 @@ import com.example.ui.theme.NeonEmerald
 fun AssistantScreen(
     viewModel: TaraViewModel,
     onNavigateSection: (TaraSection) -> Unit,
+    onOpenLiveVoice: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val avatarState by viewModel.avatarState.collectAsState()
@@ -214,6 +215,22 @@ fun AssistantScreen(
                             )
                         }
                     }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xFF071B2D).copy(alpha = 0.88f),
+                    border = BorderStroke(1.dp, CyberCyan.copy(alpha = 0.85f)),
+                    modifier = Modifier.clickable(onClick = onOpenLiveVoice).testTag("open_jarvis_live_voice")
+                ) {
+                    Text(
+                        text = "JARVIS LIVE",
+                        color = CyberCyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp)
+                    )
                 }
 
                 // Profile Shortcut Button (History, Memory, Reminders, Voice Styles, 3D Studio, Privacy)
