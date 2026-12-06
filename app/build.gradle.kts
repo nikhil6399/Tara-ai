@@ -70,6 +70,7 @@ secrets {
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
+// TARA uses the user's Gemini API key directly; no Firebase SDK or Google Services plugin is required.
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   // implementation(libs.accompanist.permissions)
