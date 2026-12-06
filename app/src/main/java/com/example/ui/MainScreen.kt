@@ -38,6 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,13 +74,19 @@ data class NavSectionItem(
 
 @Composable
 fun MainScreen(viewModel: TaraViewModel) {
+    var showJarvisLive by remember { mutableStateOf(false) }
     val currentSection by viewModel.currentSection.collectAsState()
     val voiceSettings by viewModel.voiceSettings.collectAsState()
     val isListening by viewModel.speechRecognizer.isListening.collectAsState()
     val isAlwaysOnActive by viewModel.speechRecognizer.isAlwaysOnActive.collectAsState()
     val isSpeaking by viewModel.voiceEngine.isSpeaking.collectAsState()
 
-    BackHandler(enabled = currentSection != TaraSection.ASSISTANT) {
+    BackHandler(enabled = showJarvisLive) {
+        showJarvisLive = false
+        viewModel.stopVoiceSystem()
+    }
+
+    BackHandler(enabled = !showJarvisLive && currentSection != TaraSection.ASSISTANT) {
         viewModel.selectSection(TaraSection.ASSISTANT)
     }
 
@@ -98,6 +107,7 @@ fun MainScreen(viewModel: TaraViewModel) {
     }
 
     val isFullScreenAssistant = currentSection == TaraSection.ASSISTANT
+    val showFullScreenVoice = isFullScreenAssistant && showJarvisLive
 
     Scaffold(
         modifier = Modifier
@@ -117,12 +127,14 @@ fun MainScreen(viewModel: TaraViewModel) {
             }
         },
         bottomBar = {
-            BottomNavCategoryBar(
-                navItems = navItems,
-                currentSection = currentSection,
-                isTranslucent = isFullScreenAssistant,
-                onSelectSection = { viewModel.selectSection(it) }
-            )
+            if (!showFullScreenVoice) {
+                BottomNavCategoryBar(
+                    navItems = navItems,
+                    currentSection = currentSection,
+                    isTranslucent = isFullScreenAssistant,
+                    onSelectSection = { viewModel.selectSection(it) }
+                )
+            }
         }
     ) { innerPadding ->
         Box(
@@ -130,17 +142,26 @@ fun MainScreen(viewModel: TaraViewModel) {
                 .fillMaxSize()
                 .then(
                     if (isFullScreenAssistant) {
-                        Modifier.padding(bottom = innerPadding.calculateBottomPadding())
+                        Modifier.padding(bottom = if (showFullScreenVoice) 0.dp else innerPadding.calculateBottomPadding())
                     } else {
                         Modifier.padding(innerPadding)
                     }
                 )
                 .background(DeepObsidianBackground)
         ) {
-            when (currentSection) {
+            if (showFullScreenVoice) {
+                JarvisLiveVoiceScreen(
+                    viewModel = viewModel,
+                    onClose = {
+                        viewModel.stopVoiceSystem()
+                        showJarvisLive = false
+                    }
+                )
+            } else when (currentSection) {
                 TaraSection.ASSISTANT -> AssistantScreen(
                     viewModel = viewModel,
-                    onNavigateSection = { viewModel.selectSection(it) }
+                    onNavigateSection = { viewModel.selectSection(it) },
+                    onOpenLiveVoice = { showJarvisLive = true }
                 )
                 TaraSection.CHAT -> ChatScreen(viewModel = viewModel)
                 TaraSection.CLASSROOM -> ClassroomScreen(viewModel = viewModel)
