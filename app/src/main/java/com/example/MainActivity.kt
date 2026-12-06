@@ -11,7 +11,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
-import com.example.brain.configureAppCheck
 import com.example.ui.MainScreen
 import com.example.ui.TaraViewModel
 import com.example.ui.theme.MyApplicationTheme
@@ -34,8 +33,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Configure Firebase App Check before UI, ViewModels, or Firebase operations
-        configureAppCheck(this, intent)
 
         enableEdgeToEdge()
 
@@ -60,7 +57,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        configureAppCheck(this, intent)
     }
 
     private fun requestInitialPermissions() {
