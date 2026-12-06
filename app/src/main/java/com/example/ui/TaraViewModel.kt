@@ -49,7 +49,8 @@ enum class ProfileTab(val label: String) {
     REMINDERS("Reminders"),
     VOICE("Voice"),
     AVATAR("Avatar"),
-    PRIVACY("Privacy")
+    PRIVACY("Privacy"),
+    API("API")
 }
 
 class TaraViewModel(application: Application) : AndroidViewModel(application) {
