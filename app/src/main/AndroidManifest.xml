@@ -4,6 +4,11 @@
 
     <queries>
         <package android:name="com.google.android.tts" />
+        <!-- Android 11+: allow listing apps that have a launcher icon. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <!-- Normal install-time permissions -->
