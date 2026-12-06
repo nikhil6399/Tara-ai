@@ -848,7 +848,7 @@ class GeminiBrainService(
 
     private fun requestGeminiGenerateContent(apiKey: String, modelName: String, body: JSONObject): String {
         val client = OkHttpClient.Builder()
-            .callTimeout(java.time.Duration.ofSeconds(45))
+            .callTimeout(45, java.util.concurrent.TimeUnit.SECONDS)
             .build()
         val request = Request.Builder()
             .url("https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent")
