@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -145,6 +146,9 @@ fun ProfileScreen(
             ProfileSubTabItem(ProfileTab.PRIVACY, Icons.Default.Security, selectedTab == ProfileTab.PRIVACY) {
                 viewModel.selectProfileTab(ProfileTab.PRIVACY)
             }
+            ProfileSubTabItem(ProfileTab.API, Icons.Default.Settings, selectedTab == ProfileTab.API) {
+                viewModel.selectProfileTab(ProfileTab.API)
+            }
         }
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -157,6 +161,7 @@ fun ProfileScreen(
                 ProfileTab.VOICE -> VoiceSettingsScreen(viewModel = viewModel)
                 ProfileTab.AVATAR -> AvatarStudioScreen(viewModel = viewModel)
                 ProfileTab.PRIVACY -> PrivacyScreen(viewModel = viewModel)
+                ProfileTab.API -> ApiSettingsScreen(viewModel = viewModel)
             }
         }
     }
