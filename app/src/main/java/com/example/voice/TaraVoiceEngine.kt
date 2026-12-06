@@ -209,7 +209,7 @@ class TaraVoiceEngine(
             settings.taraVoiceProfile.takeIf { it.isFemale } ?: TaraVoiceProfile.TARA_SULAFAT
         }
 
-        if (!settings.onlineVoiceMode) {
+        if (!settings.onlineVoiceMode) { // Use phone TTS only as an explicit/offline fallback.
             _activeVoiceInfo.value = "Offline Voice Mode • ${resolvedEmotion.displayName}"
             speakOfflineInternal(token, cleanText, settings, resolvedEmotion, onDone)
             return

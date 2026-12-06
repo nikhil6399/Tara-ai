@@ -234,7 +234,7 @@ data class VoiceSettings(
     val pitch: Float = 1.05f,
     val volume: Float = 1.0f,
     val emotionIntensity: Float = 0.80f,
-    val onlineVoiceMode: Boolean = false,
+    val onlineVoiceMode: Boolean = true,
     val languageCode: String = "hi-IN",
     val wakeWordEnabled: Boolean = true,
     val wakeWord: String = "Tara",
