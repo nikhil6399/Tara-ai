@@ -307,7 +307,7 @@ class ExampleRobolectricTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = TaraPreferencesManager(context)
         assertEquals(TaraVoiceProfile.TARA_SULAFAT, prefs.voiceSettings.value.taraVoiceProfile)
-        assertFalse(prefs.voiceSettings.value.onlineVoiceMode)
+        assertTrue(prefs.voiceSettings.value.onlineVoiceMode)
 
         prefs.updateTaraVoiceProfile(TaraVoiceProfile.TARA_ACHERNAR)
         prefs.updateVolume(0.75f)
