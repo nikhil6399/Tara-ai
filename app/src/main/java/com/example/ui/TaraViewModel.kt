@@ -49,7 +49,8 @@ enum class ProfileTab(val label: String) {
     REMINDERS("Reminders"),
     VOICE("Voice"),
     AVATAR("Avatar"),
-    PRIVACY("Privacy")
+    PRIVACY("Privacy"),
+    API("API")
 }
 
 class TaraViewModel(application: Application) : AndroidViewModel(application) {
@@ -85,6 +86,10 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
     val ownerGuardEnabled = prefs.ownerGuardEnabled
 
     val voiceSettings = prefs.voiceSettings
+    private val _isGeminiApiKeySaved = MutableStateFlow(prefs.hasGeminiApiKey())
+    val isGeminiApiKeySaved: StateFlow<Boolean> = _isGeminiApiKeySaved.asStateFlow()
+    private val _apiConnectionStatus = MutableStateFlow("")
+    val apiConnectionStatus: StateFlow<String> = _apiConnectionStatus.asStateFlow()
     val voicePlaybackState = voiceEngine.playbackState
     val activeVoiceInfo = voiceEngine.activeVoiceInfo
     val ttsErrorMessage = voiceEngine.ttsErrorMessage
@@ -365,6 +370,26 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
     fun updateEmotionIntensity(intensity: Float) = prefs.updateEmotionIntensity(intensity)
 
     fun updateOnlineVoiceMode(enabled: Boolean) = prefs.updateOnlineVoiceMode(enabled)
+
+    fun saveGeminiApiKey(apiKey: String) {
+        prefs.updateGeminiApiKey(apiKey)
+        _isGeminiApiKeySaved.value = prefs.hasGeminiApiKey()
+        _apiConnectionStatus.value = if (_isGeminiApiKeySaved.value) "API key is saved on this device." else "API key cleared."
+    }
+
+    fun clearGeminiApiKey() {
+        prefs.clearGeminiApiKey()
+        _isGeminiApiKeySaved.value = false
+        _apiConnectionStatus.value = "API key removed from this device."
+    }
+
+    fun testGeminiApiKey(apiKey: String = "") {
+        val keyToTest = apiKey.trim().ifBlank { prefs.getGeminiApiKey() }
+        viewModelScope.launch(Dispatchers.IO) {
+            _apiConnectionStatus.value = "Testing Gemini connection..."
+            _apiConnectionStatus.value = orchestrator.testGeminiApiKey(keyToTest)
+        }
+    }
 
     fun updateTaraVoiceProfile(profile: TaraVoiceProfile) {
         prefs.updateTaraVoiceProfile(profile)

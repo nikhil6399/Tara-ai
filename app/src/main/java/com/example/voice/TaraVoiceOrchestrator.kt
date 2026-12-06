@@ -58,7 +58,7 @@ class TaraVoiceOrchestrator(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    val voiceEngine = TaraVoiceEngine(context, scope)
+    val voiceEngine = TaraVoiceEngine(context, scope) { prefs.getGeminiApiKey() }
     val biometricManager = VoiceBiometricManager(context)
     val animationStateMachine = TaraAnimationStateMachine()
 
@@ -151,6 +151,8 @@ class TaraVoiceOrchestrator(
             SpeakerIdentityState()
         }
     }
+
+    suspend fun testGeminiApiKey(apiKey: String): String = brain.testGeminiApiKey(apiKey)
 
     fun setExpressiveAnimationsEnabled(enabled: Boolean) {
         prefs.updateExpressiveAnimations(enabled)
@@ -350,7 +352,8 @@ class TaraVoiceOrchestrator(
                 conversationHistory = chatMessages.value,
                 savedMemories = currentMemories,
                 avatarGender = settings.avatarGender,
-                userLanguage = settings.languageCode
+                userLanguage = settings.languageCode,
+                customApiKey = prefs.getGeminiApiKey()
             )
 
             when (result) {

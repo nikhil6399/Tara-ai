@@ -24,6 +24,18 @@ class TaraPreferencesManager(context: Context) {
     private val _ownerGuardEnabled = MutableStateFlow(prefs.getBoolean(KEY_OWNER_GUARD, false))
     val ownerGuardEnabled: StateFlow<Boolean> = _ownerGuardEnabled.asStateFlow()
 
+    fun getGeminiApiKey(): String = prefs.getString(KEY_GEMINI_API_KEY, "").orEmpty()
+
+    fun hasGeminiApiKey(): Boolean = getGeminiApiKey().isNotBlank()
+
+    fun updateGeminiApiKey(apiKey: String) {
+        prefs.edit().putString(KEY_GEMINI_API_KEY, apiKey.trim()).apply()
+    }
+
+    fun clearGeminiApiKey() {
+        prefs.edit().remove(KEY_GEMINI_API_KEY).apply()
+    }
+
     fun updateAvatarGender(gender: AvatarGender) {
         val currentProfile = _voiceSettings.value.taraVoiceProfile
         val nextProfile = if (gender == AvatarGender.MALE) {
@@ -213,6 +225,7 @@ class TaraPreferencesManager(context: Context) {
     }
 
     companion object {
+        private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_AVATAR_GENDER = "avatar_gender"
         private const val KEY_VOICE_STYLE = "voice_style"
         private const val KEY_TARA_VOICE_PROFILE = "tara_voice_profile"
