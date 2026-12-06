@@ -36,6 +36,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import org.json.JSONArray
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.OkHttpClient
+import java.io.IOException
 import java.text.Normalizer
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -553,10 +559,11 @@ class GeminiBrainService(
             )
         }
 
-        // 8. Real Cloud Intelligence via Firebase AI Logic (Structured JSON Emotion & Animation)
-        if (isFirebaseInitialized()) {
+        // 8. Google AI Studio Gemini Developer API (user key stays on this device)
+        if (customApiKey.isNotBlank()) {
             try {
-                val structured = callFirebaseAiJsonWithFailover(
+                val structured = callGeminiApiJsonWithFailover(
+                    apiKey = customApiKey.trim(),
                     userMessage = trimmed,
                     conversationHistory = conversationHistory,
                     savedMemories = savedMemories,
@@ -569,17 +576,17 @@ class GeminiBrainService(
                     newMemoryFact = newMemory
                 )
             } catch (e: TimeoutCancellationException) {
-                Log.e(TAG, "Firebase AI timed out after fallback attempt", e)
-                return@withContext BrainResult.Error("AI response timed out. Please check internet connection and try again.")
+                Log.e(TAG, "Gemini API timed out after fallback attempt", e)
+                return@withContext BrainResult.Error("Gemini ka jawab aane mein der ho rahi hai. Internet aur API quota check karke dobara koshish karein.")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e(TAG, "Firebase AI call failed", e)
-                return@withContext BrainResult.Error(e.localizedMessage ?: "AI service error. Please verify internet and App Check setup.")
+                Log.e(TAG, "Google AI Studio request failed", e)
+                return@withContext BrainResult.Error(e.localizedMessage ?: "Gemini API request failed. API key aur quota check karein.")
             }
         }
 
-        // 9. Local test / offline companion response (when Firebase isn't initialized in JVM unit tests)
+        // 9. Local test / offline companion response (used by unit tests and when no key is configured)
         val offlineCompanion = buildOfflineTestFallback(lower, savedMemories, avatarGender)
         val directive = TaraAnimationStateMachine.classifyLocalTone(trimmed, offlineCompanion)
         return@withContext BrainResult.Success(
@@ -783,7 +790,8 @@ class GeminiBrainService(
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
-    private suspend fun callFirebaseAiJsonWithFailover(
+    private suspend fun callGeminiApiJsonWithFailover(
+        apiKey: String,
         userMessage: String,
         conversationHistory: List<ChatMessage>,
         savedMemories: List<MemoryFact>,
@@ -795,28 +803,90 @@ class GeminiBrainService(
             userLanguage = userLanguage,
             savedMemories = savedMemories
         )
-
-        val historyContents = conversationHistory
+        val contents = JSONArray()
+        conversationHistory
             .filter { it.sender == MessageSender.USER || it.sender == MessageSender.ASSISTANT }
             .takeLast(10)
-            .map { msg ->
-                val role = if (msg.sender == MessageSender.USER) "user" else "model"
-                content(role) { text(msg.text) }
+            .forEach { msg ->
+                contents.put(JSONObject()
+                    .put("role", if (msg.sender == MessageSender.USER) "user" else "model")
+                    .put("parts", JSONArray().put(JSONObject().put("text", msg.text))))
             }
+        contents.put(JSONObject().put("role", "user")
+            .put("parts", JSONArray().put(JSONObject().put("text", userMessage))))
 
-        val jsonString = runWithFallback(systemPrompt) { model ->
-            val chat = model.startChat(history = historyContents)
-            val buffer = StringBuilder()
-            chat.sendMessageStream(userMessage).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    buffer.append(delta)
-                }
-            }
-            buffer.toString().trim()
+        val schemaProperties = JSONObject()
+            .put("reply", JSONObject().put("type", "STRING"))
+            .put("emotion", JSONObject().put("type", "STRING").put("enum", JSONArray(ALLOWED_EMOTIONS)))
+            .put("gesture", JSONObject().put("type", "STRING"))
+            .put("intensity", JSONObject().put("type", "NUMBER"))
+            .put("speechStyle", JSONObject().put("type", "STRING"))
+        val schema = JSONObject()
+            .put("type", "OBJECT")
+            .put("properties", schemaProperties)
+            .put("required", JSONArray(listOf("reply", "emotion", "gesture", "intensity", "speechStyle")))
+
+        val body = JSONObject()
+            .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemPrompt))))
+            .put("contents", contents)
+            .put("generationConfig", JSONObject()
+                .put("responseMimeType", "application/json")
+                .put("responseSchema", schema)
+                .put("temperature", 0.65)
+                .put("maxOutputTokens", 1024))
+
+        val raw = try {
+            requestGeminiGenerateContent(apiKey, PRIMARY_MODEL_NAME, body)
+        } catch (e: Exception) {
+            val message = e.message.orEmpty()
+            if (message.contains("401") || message.contains("403") || message.contains("400")) throw e
+            Log.w(TAG, "Primary Gemini model failed; trying fallback model", e)
+            requestGeminiGenerateContent(apiKey, FALLBACK_MODEL_NAME, body)
         }
+        return parseStructuredResponse(raw)
+    }
 
-        return parseStructuredResponse(jsonString)
+    private fun requestGeminiGenerateContent(apiKey: String, modelName: String, body: JSONObject): String {
+        val client = OkHttpClient.Builder()
+            .callTimeout(java.time.Duration.ofSeconds(45))
+            .build()
+        val request = Request.Builder()
+            .url("https://generativelanguage.googleapis.com/v1beta/models/$modelName:generateContent")
+            .header("x-goog-api-key", apiKey)
+            .header("Content-Type", "application/json")
+            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val responseText = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val detail = try { JSONObject(responseText).optJSONObject("error")?.optString("message") } catch (_: Exception) { null }
+                throw IOException("Gemini API HTTP ${response.code}: ${detail?.takeIf { it.isNotBlank() } ?: response.message}")
+            }
+            val json = JSONObject(responseText)
+            val candidates = json.optJSONArray("candidates")
+                ?: throw IOException("Gemini ne koi response nahi diya.")
+            val parts = candidates.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+                ?: throw IOException("Gemini response khaali hai.")
+            val text = (0 until parts.length()).mapNotNull { parts.optJSONObject(it)?.optString("text") }
+                .firstOrNull { it.isNotBlank() }
+                ?: throw IOException("Gemini response mein text nahi mila.")
+            return text
+        }
+    }
+
+    suspend fun testGeminiApiKey(apiKey: String): String = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) return@withContext "API key khaali hai."
+        val body = JSONObject()
+            .put("contents", JSONArray().put(JSONObject()
+                .put("parts", JSONArray().put(JSONObject().put("text", "Reply with exactly OK.")))))
+            .put("generationConfig", JSONObject().put("maxOutputTokens", 8))
+        try {
+            requestGeminiGenerateContent(apiKey.trim(), "gemini-3.8-flash", body)
+            "Connection successful. Gemini API is responding."
+        } catch (e: Exception) {
+            Log.w(TAG, "Gemini API connection test failed", e)
+            e.message ?: "Gemini API connection failed."
+        }
     }
 
     /**
