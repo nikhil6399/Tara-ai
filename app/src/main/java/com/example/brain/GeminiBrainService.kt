@@ -16,18 +16,6 @@ import com.example.data.model.MessageSender
 import com.example.data.model.PhoneActionType
 import com.example.data.model.PhoneCommand
 import com.example.data.model.VoiceStylePreset
-import com.google.firebase.Firebase
-import com.google.firebase.FirebaseApp
-import com.google.firebase.ai.GenerativeModel
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.QuotaExceededException
-import com.google.firebase.ai.type.RequestTimeoutException
-import com.google.firebase.ai.type.Schema
-import com.google.firebase.ai.type.ServerException
-import com.google.firebase.ai.type.ThinkingLevel
-import com.google.firebase.ai.type.content
-import com.google.firebase.ai.type.generationConfig
-import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
@@ -85,8 +73,6 @@ class GeminiBrainService(
         )
 
         private val DIACRITICS_REGEX = Regex("\\p{InCombiningDiacriticalMarks}+")
-        private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
-        private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
         private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
             "unavailable",
             "overloaded",
@@ -107,20 +93,6 @@ class GeminiBrainService(
         )
     }
 
-    private val emotionResponseSchema by lazy {
-        Schema.obj(
-            properties = mapOf(
-                "reply" to Schema.string("Short, natural, friendly spoken reply in Hindi, Hinglish, or English"),
-                "emotion" to Schema.enumeration(
-                    values = ALLOWED_EMOTIONS,
-                    description = "Choose the single best expression for the meaning and tone of the reply. Use the most specific available state; keep this emotion consistent with speechStyle and intensity. neutral, gentle_smile, happy, laughing, warm_affection, thinking, sad, worried, surprised, curious, confused, annoyed, serious, frustrated, excited, calm, confident, playful, sleepy, grateful."
-                ),
-                "gesture" to Schema.string("Matching gesture e.g. wave, excited, gentle_nod, open_palms, comfort_lean, calm_breathe"),
-                "intensity" to Schema.double("Shared expression and voice intensity between 0.2 and 1.0; use the same strength for the face and spoken delivery."),
-                "speechStyle" to Schema.string("Speaking delivery style e.g. enthusiastic, warm, gentle, calm, curious, clear")
-            )
-        )
-    }
 
     /**
      * Strips STT Unicode accents (e.g. "kàl ka day kyà hai" -> "kal ka day kya hai").
@@ -596,15 +568,6 @@ class GeminiBrainService(
         )
     }
 
-    private fun isFirebaseInitialized(): Boolean {
-        val ctx = appContext ?: return false
-        return try {
-            FirebaseApp.getApps(ctx).isNotEmpty()
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     fun resolveOnDeviceToolQuery(
         rawInput: String,
         normalized: String,
@@ -725,69 +688,6 @@ class GeminiBrainService(
             return "Iska jawab hai $formatted."
         }
         return null
-    }
-
-    private fun createFirebaseJsonModel(
-        modelName: String,
-        thinkingLevel: ThinkingLevel,
-        systemInstructionText: String
-    ): GenerativeModel {
-        return Firebase.ai.generativeModel(
-            modelName = modelName,
-            generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = emotionResponseSchema
-                maxOutputTokens = 4096
-                thinkingConfig = thinkingConfig {
-                    this.thinkingLevel = thinkingLevel
-                }
-            },
-            systemInstruction = content {
-                text(systemInstructionText)
-            }
-        )
-    }
-
-    private fun isTransientAiFailure(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) {
-            return true
-        }
-        if (e is ServerException) {
-            val message = e.message.orEmpty().lowercase()
-            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
-                return false
-            }
-            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
-                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
-        }
-        return false
-    }
-
-    private suspend fun <T> runWithFallback(
-        systemPrompt: String,
-        block: suspend (GenerativeModel) -> T
-    ): T {
-        val primary by lazy {
-            createFirebaseJsonModel(PRIMARY_MODEL_NAME, ThinkingLevel.LOW, systemPrompt)
-        }
-        val fallback by lazy {
-            createFirebaseJsonModel(FALLBACK_MODEL_NAME, ThinkingLevel.MINIMAL, systemPrompt)
-        }
-
-        try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
-        } catch (e: TimeoutCancellationException) {
-            currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (!isTransientAiFailure(e)) {
-                throw e
-            }
-            Log.w(TAG, "Primary model hit transient error; falling back", e)
-        }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
     private suspend fun callGeminiApiJsonWithFailover(
