@@ -36,8 +36,10 @@ import kotlin.math.sin
 class TaraVoiceEngine(
     private val context: Context,
     private val coroutineScope: CoroutineScope,
-    private val geminiTtsService: GeminiTtsService = GeminiTtsService(context.applicationContext)
+    apiKeyProvider: () -> String
 ) : TextToSpeech.OnInitListener {
+
+    private val geminiTtsService = GeminiTtsService(context.applicationContext, apiKeyProvider)
 
     private data class PendingOfflineSpeak(
         val token: Long,
