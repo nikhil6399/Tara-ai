@@ -387,7 +387,7 @@ class TaraViewModel(application: Application) : AndroidViewModel(application) {
         val keyToTest = apiKey.trim().ifBlank { prefs.getGeminiApiKey() }
         viewModelScope.launch(Dispatchers.IO) {
             _apiConnectionStatus.value = "Testing Gemini connection..."
-            _apiConnectionStatus.value = brain.testGeminiApiKey(keyToTest)
+            _apiConnectionStatus.value = orchestrator.testGeminiApiKey(keyToTest)
         }
     }
 
