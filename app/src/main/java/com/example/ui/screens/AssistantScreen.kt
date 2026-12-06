@@ -133,10 +133,10 @@ fun AssistantScreen(
                 contentDescription = "TARA expression: ${emotionDirective.emotion}",
                 placeholder = painterResource(id = R.drawable.img_tara_female),
                 error = painterResource(id = R.drawable.img_tara_female),
-                contentScale = ContentScale.Fit,
-                alignment = Alignment.Center,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
                 modifier = Modifier
-                    .size(width = 250.dp, height = 330.dp)
+                    .fillMaxSize()
                     .align(Alignment.Center)
                     .testTag("tara_photo_emotion_avatar")
             )

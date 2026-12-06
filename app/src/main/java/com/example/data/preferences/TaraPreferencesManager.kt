@@ -202,7 +202,7 @@ class TaraPreferencesManager(context: Context) {
             pitch = prefs.getFloat(KEY_SPEECH_PITCH, if (gender == AvatarGender.FEMALE) style.defaultPitch else 0.90f),
             volume = prefs.getFloat(KEY_VOICE_VOLUME, 1.0f).coerceIn(0.1f, 1.0f),
             emotionIntensity = prefs.getFloat(KEY_EMOTION_INTENSITY, 0.80f).coerceIn(0.2f, 1.0f),
-            onlineVoiceMode = prefs.getBoolean(KEY_ONLINE_VOICE_MODE, true),
+            onlineVoiceMode = prefs.getBoolean(KEY_ONLINE_VOICE_MODE, false),
             languageCode = prefs.getString(KEY_LANGUAGE, style.localeTag) ?: style.localeTag,
             wakeWordEnabled = prefs.getBoolean(KEY_WAKE_WORD_ENABLED, true),
             interruptible = prefs.getBoolean(KEY_INTERRUPTIBLE, true),

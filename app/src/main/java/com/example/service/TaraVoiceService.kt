@@ -67,6 +67,7 @@ class TaraVoiceService : Service() {
 
     override fun onDestroy() {
         releaseWakeLock()
+        (application as? TaraApplication)?.voiceOrchestrator?.speechRecognizer?.stopAlwaysOn()
         super.onDestroy()
     }
 
@@ -156,10 +157,9 @@ class TaraVoiceService : Service() {
 
         fun stop(context: Context) {
             try {
-                val intent = Intent(context, TaraVoiceService::class.java).apply {
-                    action = ACTION_STOP_SERVICE
-                }
-                context.startService(intent)
+                // stopService is allowed during Activity.onStop and guarantees
+                // the microphone foreground service is torn down with the UI.
+                context.stopService(Intent(context, TaraVoiceService::class.java))
             } catch (_: Exception) {}
         }
     }
