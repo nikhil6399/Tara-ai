@@ -350,7 +350,8 @@ class TaraVoiceOrchestrator(
                 conversationHistory = chatMessages.value,
                 savedMemories = currentMemories,
                 avatarGender = settings.avatarGender,
-                userLanguage = settings.languageCode
+                userLanguage = settings.languageCode,
+                customApiKey = prefs.getGeminiApiKey()
             )
 
             when (result) {
