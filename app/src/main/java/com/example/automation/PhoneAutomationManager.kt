@@ -46,23 +46,19 @@ class PhoneAutomationManager(private val context: Context) {
             }
             PhoneActionType.GO_HOME -> {
                 val success = TaraAccessibilityService.performHome() || launchHomeScreenFallback()
-                Pair(success, if (success) "Home screen par aa gaye" else "Home ke liye Accessibility on karein")
+                Pair(success, if (success) "Home screen par aa gaye" else "Home screen nahi khul paayi")
             }
             PhoneActionType.GO_BACK -> {
-                val success = TaraAccessibilityService.performBack()
-                Pair(success, if (success) "Peeche ja rahi hoon" else "Back ke liye Accessibility on karein")
+                Pair(false, "Back action Android security ke kaaran bina Accessibility ke app se nahi chal sakta. Phone ka Back button use karein.")
             }
             PhoneActionType.GO_RECENTS -> {
-                val success = TaraAccessibilityService.performRecents()
-                Pair(success, if (success) "Recent apps khol rahi hoon" else "Recents ke liye Accessibility on karein")
+                Pair(false, "Recent apps kholne ke liye phone ka Recents button/gesture use karein.")
             }
             PhoneActionType.OPEN_NOTIFICATIONS -> {
-                val success = TaraAccessibilityService.performNotifications()
-                Pair(success, if (success) "Notifications khol rahi hoon" else "Accessibility permission chahiye")
+                Pair(false, "Notifications panel phone se neeche swipe karke kholiye.")
             }
             PhoneActionType.OPEN_QUICK_SETTINGS -> {
-                val success = TaraAccessibilityService.performQuickSettings()
-                Pair(success, if (success) "Quick Settings khol rahi hoon" else "Accessibility permission chahiye")
+                Pair(false, "Quick Settings phone se neeche swipe karke kholiye.")
             }
             PhoneActionType.TOGGLE_FLASHLIGHT -> {
                 val (success, state) = toggleFlashlight()
@@ -140,21 +136,16 @@ class PhoneAutomationManager(private val context: Context) {
                 Pair(ok, if (ok) "$label search aur play kar rahi hoon" else "$query search nahi ho paya")
             }
             PhoneActionType.CLICK_ON_SCREEN -> {
-                val target = argument?.trim().orEmpty()
-                val ok = target.isNotEmpty() && TaraAccessibilityService.clickTextOnScreen(target)
-                Pair(ok, if (ok) "$target par click kar diya" else "$target screen par nahi mila (Accessibility check karein)")
+                Pair(false, "Screen par automatic click karne ke liye Accessibility chahiye, jo TARA mein hata di gayi hai.")
             }
             PhoneActionType.READ_SCREEN -> {
-                val summary = TaraAccessibilityService.readActiveScreenSummary()
-                Pair(true, summary)
+                Pair(false, "Bina Accessibility ke doosre app ki screen padhna sambhav nahi hai.")
             }
             PhoneActionType.SCROLL_DOWN -> {
-                val ok = TaraAccessibilityService.scrollActiveScreen(forward = true)
-                Pair(ok, if (ok) "Neeche scroll kar diya" else "Scroll ke liye Accessibility on karein")
+                Pair(false, "Doosre app mein automatic scroll Accessibility ke bina available nahi hai.")
             }
             PhoneActionType.SCROLL_UP -> {
-                val ok = TaraAccessibilityService.scrollActiveScreen(forward = false)
-                Pair(ok, if (ok) "Upar scroll kar diya" else "Scroll ke liye Accessibility on karein")
+                Pair(false, "Doosre app mein automatic scroll Accessibility ke bina available nahi hai.")
             }
             PhoneActionType.SET_REMINDER,
             PhoneActionType.SWITCH_VOICE_STYLE -> {
@@ -165,85 +156,23 @@ class PhoneAutomationManager(private val context: Context) {
 
     fun searchAndPlay(query: String, targetAppName: String? = null): Boolean {
         if (query.isBlank()) return false
-
         val cleanApp = targetAppName?.lowercase()?.trim()
-        val activePkg = TaraAccessibilityService.activePackageName.value
-        val accessibilityOn = TaraAccessibilityService.isAccessibilityEnabled(context)
-
-        // 1. If a specific app was named (e.g. "YouTube kholo aur Arijit Singh chalao" or "Chrome me search karo")
-        if (!cleanApp.isNullOrBlank()) {
-            // Chrome / Google web search shortcut
-            if (cleanApp == "chrome" || cleanApp == "google") {
-                return try {
-                    val webIntent = Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}")
-                    ).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-                    context.startActivity(webIntent)
-                    true
-                } catch (_: Exception) {
-                    false
-                }
-            }
-
-            // Launch the requested app first, then let Accessibility drive search + play inside it!
-            val targetPackage = resolveTargetPackage(cleanApp)
-            if (targetPackage != null && openAppByPackage(targetPackage)) {
-                if (accessibilityOn) {
-                    TaraAccessibilityService.scheduleSearchAndPlayInApp(targetPackage, query)
-                    return true
-                }
-            }
+        if (!cleanApp.isNullOrBlank() && cleanApp !in listOf("google", "chrome", "youtube")) {
+            val pkg = resolveTargetPackage(cleanApp)
+            if (pkg != null) openAppByPackage(pkg)
         }
-
-        // 2. If another app is ALREADY open on screen and Accessibility is active, search directly inside it!
-        if (activePkg != null && activePkg != context.packageName && accessibilityOn) {
-            if (TaraAccessibilityService.searchAndPlayInActiveApp(query)) {
-                return true
-            }
+        val url = if (cleanApp == "youtube") {
+            "https://www.youtube.com/results?search_query=${Uri.encode(query)}"
+        } else {
+            "https://www.google.com/search?q=${Uri.encode(query)}"
         }
-
-        // 3. Universal voice play-from-search intent (YouTube Music, Spotify, YouTube)
-        try {
-            val mediaIntent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
-                putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
-                putExtra(SearchManager.QUERY, query)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            if (mediaIntent.resolveActivity(context.packageManager) != null) {
-                context.startActivity(mediaIntent)
-                return true
-            }
-        } catch (_: Exception) {}
-
-        // 4. Fallback: launch YouTube search directly (or browser YouTube search)
         return try {
-            val ytIntent = Intent(Intent.ACTION_SEARCH).apply {
-                setPackage("com.google.android.youtube")
-                putExtra(SearchManager.QUERY, query)
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            }
-            if (ytIntent.resolveActivity(context.packageManager) != null) {
-                context.startActivity(ytIntent)
-                if (accessibilityOn) {
-                    TaraAccessibilityService.scheduleSearchAndPlayInApp("com.google.android.youtube", query)
-                }
-                true
-            } else {
-                val webIntent = Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}")
-                ).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                }
-                context.startActivity(webIntent)
-                true
-            }
-        } catch (_: Exception) {
-            false
-        }
+            })
+            true
+        } catch (_: Exception) { false }
     }
-
     private fun resolveTargetPackage(cleanQuery: String): String? {
         val knownPackages = mapOf(
             "youtube" to "com.google.android.youtube",
