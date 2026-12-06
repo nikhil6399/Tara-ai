@@ -86,14 +86,12 @@ fun PhoneControlScreen(
     viewModel: TaraViewModel,
     modifier: Modifier = Modifier
 ) {
-    val isAccessibilityEnabled by viewModel.isAccessibilityEnabled.collectAsState()
     val installedApps by viewModel.installedApps.collectAsState()
     val lastActionStatus by viewModel.lastActionStatus.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
-        viewModel.checkAccessibility()
         viewModel.loadInstalledApps()
     }
 
@@ -126,66 +124,6 @@ fun PhoneControlScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        // Accessibility Service Banner
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = if (isAccessibilityEnabled) Color(0xFF0F291E) else Color(0xFF291515)
-            ),
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                if (isAccessibilityEnabled) NeonEmerald else Color(0xFFEF4444)
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp)
-                .testTag("accessibility_status_banner")
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(if (isAccessibilityEnabled) NeonEmerald else Color(0xFFEF4444), CircleShape)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = if (isAccessibilityEnabled) "Phone Automation Enabled" else "Accessibility Permission Required",
-                            color = Color.White,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (isAccessibilityEnabled) "TARA can perform Home, Back, Recents & notifications" else "Enable TARA Accessibility Service in Settings",
-                            color = Color(0xFF94A3B8),
-                            fontSize = 11.sp
-                        )
-                    }
-                }
-
-                if (!isAccessibilityEnabled) {
-                    Button(
-                        onClick = { viewModel.openAccessibilitySettings() },
-                        colors = ButtonDefaults.buttonColors(containerColor = IndianSaffron),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.testTag("enable_accessibility_button")
-                    ) {
-                        Text("Enable", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
         // Action Status Feedback
         if (lastActionStatus != null) {
             Surface(
