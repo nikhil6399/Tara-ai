@@ -152,6 +152,8 @@ class TaraVoiceOrchestrator(
         }
     }
 
+    suspend fun testGeminiApiKey(apiKey: String): String = brain.testGeminiApiKey(apiKey)
+
     fun setExpressiveAnimationsEnabled(enabled: Boolean) {
         prefs.updateExpressiveAnimations(enabled)
         animationStateMachine.setExpressiveAnimationsEnabled(enabled)
